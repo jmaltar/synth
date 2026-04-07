@@ -1,6 +1,6 @@
 # synth
 
-A portable, zero-dependency C++17 synthesis engine. No heap allocations, no external libraries -- everything is statically allocated at compile time, making it suitable for bare-metal microcontrollers and real-time audio alike. The same codebase runs on STM32 Cortex-M4/M7, ESP32-S3, Raspberry Pi Pico, and desktop Linux with no platform-specific #ifdefs in the core engine.
+A portable, zero-dependency C++17 synthesis engine. No heap allocations, no external libraries -- everything is statically allocated at compile time, making it suitable for bare-metal microcontrollers and real-time audio alike. The engine itself is pure ISO C++ with no platform-specific `#ifdef`s; the same source compiles unmodified for STM32 Cortex-M4/M7, ESP32-S3, and desktop Linux.
 
 Used as a git submodule by:
 
@@ -51,7 +51,7 @@ Used as a git submodule by:
 | `adsr.h` / `adsr.cpp` | ADSR envelope generator |
 | `oscillator.h` / `oscillator.cpp` | Oscillator with sine wavetable and PolyBLEP/BLAMP square/saw/triangle |
 | `constants.h` | Sample rate, buffer sizes, voice count, wavetable types |
-| `utils.h` | Helper functions -- platform-abstracted timing, sample conversion, resampling |
+| `utils.h` | Sample conversion, resampling helpers, and the `ticks_by_far()` declaration whose definition is supplied by the platform wrapper |
 | `linked_list.h` | Helper data structure used by ADSR envelope tables |
 
 ## Synth
@@ -118,13 +118,21 @@ Set these via `target_compile_definitions` in your project's CMakeLists.txt:
 
 ## Platform abstraction
 
-`utils.h` auto-detects the platform via compiler-defined macros:
+The engine is pure ISO C++ and depends on the platform at exactly one point: a monotonic timestamp used by `Voice::assign()` for voice-stealing tie-breaking. `utils.h` declares
 
-| Macro | Platform | Timing source |
-|-------|----------|---------------|
-| `USE_HAL_DRIVER` | STM32 (HAL) | `HAL_GetTick()` |
-| `ESP_PLATFORM` | ESP32 (ESP-IDF) | `esp_timer_get_time()` |
-| *(neither)* | Desktop / POSIX | `std::chrono::steady_clock` |
+```cpp
+uint64_t ticks_by_far();
+```
+
+without providing a definition. Each platform wrapper supplies its own implementation in a small `clock.cpp` file outside the engine boundary. Reference back-ends used by the companion projects:
+
+| Wrapper | Backend |
+|---------|---------|
+| desktop | `std::chrono::steady_clock::now()` |
+| STM32 (HAL) | `HAL_GetTick()` |
+| ESP32 (ESP-IDF) | `esp_timer_get_time()` |
+
+The engine only requires a monotonic ordering, so the resolution and epoch of the returned value are unconstrained.
 
 ## Audio pipeline
 

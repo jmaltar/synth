@@ -2,70 +2,21 @@
 #define UTILS_H
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 #include "constants.h"
 #include "linked_list.h"
 
-#if defined(USE_HAL_DRIVER)
-// ---- STM32 bare-metal -------------------------------------------------------
-#include "main.h"  // HAL_GetTick()
+// Monotonic time source used by the engine for voice-stealing timestamps.
+// Declared here in ISO C++; defined by the platform wrapper outside the
+// engine boundary. This is the single point at which the engine depends on
+// platform-supplied code.
+uint64_t ticks_by_far();
 
-inline uint64_t ticks_by_far() {
-    return static_cast<uint64_t>(HAL_GetTick());
-}
-
-#elif defined(ESP_PLATFORM)
-// ---- ESP32 / ESP-IDF --------------------------------------------------------
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "esp_timer.h"
-
-inline uint64_t ticks_by_far() {
-    return static_cast<uint64_t>(esp_timer_get_time());  // microseconds
-}
-
-inline void sleep_ms(int64_t ms) {
-    vTaskDelay(pdMS_TO_TICKS(ms));
-}
-
-#else
-// ---- Desktop / POSIX --------------------------------------------------------
-#include <chrono>
-#include <thread>
-#include <iostream>
-
-struct Stopwatch {
-    enum class Unit { milliseconds, seconds };
-    using clock = std::chrono::steady_clock;
-
-    clock::time_point start;
-
-    Stopwatch() : start(clock::now()) {}
-
-    void reset() { start = clock::now(); }
-
-    double operator()(Unit u = Unit::seconds) const {
-        auto dt = clock::now() - start;
-        double secs = std::chrono::duration<double>(dt).count();
-        if (u == Unit::seconds) return secs;
-        else                    return secs * 1000.0;
-    }
-};
-
-inline void sleep_ms(int64_t ms) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
-}
-
-inline uint64_t ticks_by_far() {
-    using namespace std::chrono;
-    return duration_cast<microseconds>(
-        steady_clock::now().time_since_epoch()
-    ).count();
-}
-
-#endif
-
-// ---- Shared utilities (all platforms) ---------------------------------------
+// ---- Shared utilities (pure ISO C++) ---------------------------------------
 
 static int16_t sample_t_to_s16(sample_t x)
 {
