@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-fm-li-16.log,CORE-fm-li-16,stm32f411,FM,LI,16,16,sweep,0,16,9,89.787,15,16,10,window S: miss=1; window T: miss=1786 slip=10.7; window T: miss=1803 slip=10.8; window T: miss=709 slip=9.2,yes

@@ -1,0 +1,4 @@
+CORE-simple-ramp-16-limit.log: id=CORE-simple-ramp-16-limit board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=Simple env=Ramp bl=16 slots=184 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 1113 windows, 534 traces, 3 scenario runs, done
+    sweep, steady state: 1526 + 735 cycles per voice (0.55 % of the nominal period per voice, largest residual 166 cycles)
+    sweep: the output kept up with up to 175 voices (largest block 97.8 % of the nominal period); with 176: window T: miss=1
+1 runs, 1113 windows, 0 lines with a wrong checksum, 0 problems

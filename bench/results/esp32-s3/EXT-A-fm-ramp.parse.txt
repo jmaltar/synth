@@ -1,0 +1,4 @@
+EXT-A-fm-ramp.log: id=EXT-A-fm-ramp board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM env=Ramp bl=16 slots=6 fx=none quiet=1 opt="-O2 -std=c++20": 66 windows, 27 traces, 6 scenario runs, done
+    sweep, steady state: 1888 + 3667 cycles per voice (4.58 % of the nominal period per voice, largest residual 32 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+1 runs, 66 windows, 0 lines with a wrong checksum, 0 problems

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-fm-ramp-64.log,CORE-fm-ramp-64,stm32h723,v2,FM,Ramp,64,48,16,3100.452,8530.757,2984.300,2.926,133.293,21.327,1.600,7.751,0.581,62.155

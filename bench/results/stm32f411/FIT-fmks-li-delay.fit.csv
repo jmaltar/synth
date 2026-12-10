@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+FIT-fmks-li-delay.log,FIT-fmks-li-delay,stm32f411,v2,FM+KS,LI,16,18,6,2133.084,2943.355,1909.164,2.544,183.960,30.660,9.198,22.220,6.666,10.147

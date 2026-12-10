@@ -263,8 +263,7 @@ void Oscillator::operator()(sample_t* out, uint32_t buffer_length, sample_t freq
 
         y *= gain;
 
-        out[2 * sample_i] = y;
-        out[2 * sample_i + 1] = y;
+        out[sample_i] = y;
 
         phase += phase_incr;
         if (phase >= static_cast<sample_t>(1.0)) phase -= static_cast<sample_t>(1.0);
@@ -279,10 +278,7 @@ void Oscillator::operator()(sample_t* out, uint32_t buffer_length, sample_t* fre
 
     for (uint32_t sample_i{0}; sample_i < buffer_length; ++sample_i) {
 
-        // IMPORTANT
-        // EVERY SECOND FREQUENCY SHOULD BE FETCHED
-        // TODO: EXPLAIN IN A MORE DETAIL
-        sample_t phase_incr = freqs[2 * sample_i] / sr;
+        sample_t phase_incr = freqs[sample_i] / sr;
 
         switch (wavetable) {
             case Wavetable::sine: {
@@ -320,11 +316,12 @@ void Oscillator::operator()(sample_t* out, uint32_t buffer_length, sample_t* fre
 
         y *= gain;
 
-        out[2 * sample_i] = y;
-        out[2 * sample_i + 1] = y;
+        out[sample_i] = y;
 
         phase += phase_incr;
+        // a frequency below zero (frequency modulation through zero) runs the phase backwards
         if (phase >= static_cast<sample_t>(1.0)) phase -= static_cast<sample_t>(1.0);
+        else if (phase < static_cast<sample_t>(0.0)) phase += static_cast<sample_t>(1.0);
 
     }
 }

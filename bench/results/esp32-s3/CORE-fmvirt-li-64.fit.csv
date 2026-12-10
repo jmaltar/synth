@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-fmvirt-li-64.log,CORE-fmvirt-li-64,esp32-s3,v2,FM-virtual,LI,64,48,16,7168.520,16329.103,4642.379,132.048,255.142,68.038,5.103,29.869,2.240,19.158

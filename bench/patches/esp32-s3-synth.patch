@@ -1,0 +1,410 @@
+diff -ruN a/main/bench_port.h b/main/bench_port.h
+--- a/main/bench_port.h	1970-01-01 00:00:00.000000000 +0000
++++ b/main/bench_port.h
+@@ -0,0 +1,172 @@
++#ifndef BENCH_PORT_H
++#define BENCH_PORT_H
++
++// The board side of the bench firmware for the ESP32-S3: the Port that
++// synth_bench.h asks for. Included by main.cpp when the project is configured
++// with -D SYNTH_BENCH=ON, and by no other file.
++
++#include <atomic>
++#include <cstdio>
++
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include "driver/i2s_std.h"
++#include "esp_cpu.h"
++#include "esp_idf_version.h"
++#include "esp_rom_sys.h"
++#include "esp_system.h"
++#include "esp_timer.h"
++#include "sdkconfig.h"
++
++#include "synth_bench.h"
++
++// Options of this board; set them with -D BENCH_EXTRA_DEFS="NAME=VALUE;...".
++#ifndef BENCH_USB
++#define BENCH_USB 1             // 0: the USB task is not started
++#endif
++// BENCH_I2S_DESC_NUM, BENCH_I2S_FRAME_NUM: if defined, the number of DMA
++// buffers of the I2S driver and their length in frames (the defaults of the
++// driver are 6 and 240, i.e., 30 ms of buffered audio).
++
++#if BENCH_ENGINE == 1
++// The submitted engine asks the project for a clock. As in the submitted
++// firmware, it is the microsecond timer of ESP-IDF.
++uint64_t ticks_by_far() {
++    return static_cast<uint64_t>(esp_timer_get_time());
++}
++#endif
++
++struct BenchPort {
++    static constexpr const char* board{"esp32-s3"};
++    static constexpr const char* cpu{"xtensa-lx7"};
++    static constexpr const char* counter{"CCOUNT"};
++    static constexpr const char* rtos{"freertos"};
++
++    static constexpr UBaseType_t audio_priority{10};
++    static constexpr BaseType_t audio_core{1};
++    static constexpr uint32_t audio_stack{32768};
++
++    // Set by main.cpp.
++    static inline TaskHandle_t audio_task{nullptr};
++    static inline uint32_t i2s_desc_num{0}, i2s_frame_num{0};
++
++    // ---- did the output keep up? ----
++    //
++    // The I2S driver sends a ring of i2s_desc_num DMA buffers of
++    // i2s_frame_num stereo frames (6 of 240, i.e., 6 times 5 ms, by default),
++    // one after the other and again from the start, whether they were
++    // written or not. When a buffer has been sent, the interrupt handler of
++    // the driver puts it into a queue of i2s_desc_num - 1 entries, and
++    // i2s_channel_write() fills the buffers in the order of that queue and
++    // waits when the queue is empty. The audio task therefore renders
++    // several blocks in a row, until a buffer is full, and then waits. A
++    // single block has no deadline here. What must not happen is that the
++    // DMA comes round to a buffer that has not been filled again; then it
++    // sends what the buffer held one round (30 ms) before.
++    //
++    // Three counters are kept in the two callbacks of the driver (they run
++    // in its interrupt handler, on the core that created the channel) and
++    // by the audio task:
++    //   buffers_sent           buffers the DMA has finished ("on_sent")
++    //   send_queue_overflows   times the queue was full when a buffer was
++    //                          finished, so that the driver dropped the
++    //                          oldest entry ("on_send_q_ovf")
++    //   frames_written         frames given to i2s_channel_write() by calls
++    //                          that have returned
++    //
++    // lag() is buffers_sent - send_queue_overflows - (buffers completely
++    // written): the buffers that have been sent again and are not yet
++    // completely refilled. In the steady state it is 0 or 1. When a buffer
++    // has been sent, the DMA goes on to the oldest of these; if there are
++    // then i2s_desc_num of them, that one is not complete, and the event is
++    // counted in underruns (misses()). The count can be one block too
++    // pessimistic, because frames_written is updated after the write.
++    //
++    // Not detected: which samples were wrong; and anything that happens
++    // between the DMA and the pin.
++    static inline std::atomic<uint32_t> buffers_sent{0}, send_queue_overflows{0}, underruns{0};
++    static inline std::atomic<uint32_t> frames_written{0};
++
++    static constexpr const char* lag_unit{"dma_buffers"};
++    static uint32_t lag_limit() { return i2s_desc_num; }
++    static uint32_t lag() {
++        const uint32_t dropped{send_queue_overflows.load(std::memory_order_relaxed)};
++        const uint32_t sent{buffers_sent.load(std::memory_order_relaxed)};
++        const uint32_t complete{frames_written.load(std::memory_order_relaxed) / i2s_frame_num};
++        const uint32_t waiting{sent - dropped - complete};
++        return static_cast<int32_t>(waiting) < 0 ? 0u : waiting;
++    }
++    static uint32_t lag(const int16_t*) { return lag(); }
++    static uint32_t misses() { return underruns.load(std::memory_order_relaxed); }
++
++    // The audio task waits once per DMA buffer, so the starts of two blocks
++    // are up to one buffer (5 ms) apart in normal operation. A block is
++    // late if it starts more than one and a half buffers after the previous
++    // one: the task was kept from running, or a block took that long.
++    static uint32_t late_limit(uint32_t) {
++        const uint64_t buffer_cycles{static_cast<uint64_t>(cpu_hz()) * i2s_frame_num / 48000u};
++        return static_cast<uint32_t>(buffer_cycles + buffer_cycles / 2);
++    }
++
++    static inline UBaseType_t saved_interrupt_level{0};
++    // Core on which the I2S channel was created; its interrupt handler, and
++    // with it the two callbacks, run there.
++    static inline int i2s_isr_core{-1};
++
++    // The cycle counter of the core that runs the audio task.
++    static uint32_t cycles() { return esp_cpu_get_cycle_count(); }
++    static uint32_t cpu_hz() { return esp_rom_get_cpu_ticks_per_us() * 1000000u; }
++
++    static void write(const char* text, std::size_t length) {
++        std::fwrite(text, 1, length, stdout);
++        std::fflush(stdout);
++    }
++
++    static void irq_mask() { saved_interrupt_level = portSET_INTERRUPT_MASK_FROM_ISR(); }
++    static void irq_unmask() { portCLEAR_INTERRUPT_MASK_FROM_ISR(saved_interrupt_level); }
++
++    // The interrupts of the audio core (among them the tick, 1000 times per
++    // second) are not counted. BENCH_IRQMASK = 1 is the control instead.
++    static uint32_t preempt_count() { return 0; }
++    static uint32_t preempt_cycles() { return 0; }
++
++    static uint32_t xruns() { return send_queue_overflows.load(std::memory_order_relaxed); }
++
++    static void describe(bench::Line& line) {
++        line.add("idf", esp_get_idf_version())
++            .add("tick_hz", CONFIG_FREERTOS_HZ)
++            .add("audio_core", audio_core)
++            .add("audio_prio", audio_priority)
++            .add("audio_stack", audio_stack)
++            .add("i2s_desc_num", i2s_desc_num)
++            .add("i2s_frame_num", i2s_frame_num)
++            .add("i2s_isr_core", i2s_isr_core)
++#ifdef CONFIG_COMPILER_OPTIMIZATION_PERF
++            .add("idf_opt", "perf")
++#elif defined(CONFIG_COMPILER_OPTIMIZATION_SIZE)
++            .add("idf_opt", "size")
++#elif defined(CONFIG_COMPILER_OPTIMIZATION_DEBUG)
++            .add("idf_opt", "debug")
++#else
++            .add("idf_opt", "none")
++#endif
++#ifdef CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_ENABLE
++            .add("idf_assert", 1)
++#else
++            .add("idf_assert", 0)
++#endif
++            .add("usb", BENCH_USB)
++            .add("uart", "UART0@115200")
++            .add("heap_free", esp_get_free_heap_size());
++    }
++
++    static void status(bench::Line& line) {
++        // Free stack of the audio task at its lowest, in bytes; the task has
++        // audio_stack bytes.
++        line.add("stack_free_min", audio_task != nullptr ? uxTaskGetStackHighWaterMark(audio_task) : 0)
++            .add("heap_free", esp_get_free_heap_size())
++            .add("heap_free_min", esp_get_minimum_free_heap_size());
++    }
++};
++
++#endif
+diff -ruN a/main/CMakeLists.txt b/main/CMakeLists.txt
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -17,13 +17,47 @@
+         usb
+ )
+ 
+-target_compile_definitions(${COMPONENT_LIB} PRIVATE SYNTH_N_VOICES=9)
++# The bench firmware: with -D SYNTH_BENCH=ON -D BENCH_DIR=<directory of
++# synth_bench.h> the firmware plays a fixed schedule of notes, times every
++# block and reports on the console. Its options are listed in bench.cmake.
++# With OFF nothing below changes the build.
++option(SYNTH_BENCH "Build the bench firmware instead of the synthesizer" OFF)
++if(SYNTH_BENCH)
++    set(BENCH_DIR "" CACHE PATH "Directory of synth_bench.h and bench.cmake")
++    if(NOT EXISTS ${BENCH_DIR}/bench.cmake)
++        message(FATAL_ERROR "SYNTH_BENCH needs -D BENCH_DIR=<directory of synth_bench.h and bench.cmake>")
++    endif()
++    include(${BENCH_DIR}/bench.cmake)
++    set(SYNTH_SLOTS ${BENCH_SLOTS})
++else()
++    set(SYNTH_SLOTS 9)
++endif()
++
++target_compile_definitions(${COMPONENT_LIB} PRIVATE SYNTH_N_VOICES=${SYNTH_SLOTS})
+ 
+ # The engine is ISO C++20; compiler extensions are switched off. ESP-IDF
+ # passes -std=gnu++2b to every C++ file, and the option given here comes after
+ # it on the command line, so it is the one that counts.
+ target_compile_options(${COMPONENT_LIB} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-std=c++20>)
+ 
++if(SYNTH_BENCH)
++    # The flags ESP-IDF passes to every file; warnings and path mappings are
++    # left out of what the firmware prints.
++    idf_build_get_property(bench_common_options COMPILE_OPTIONS)
++    idf_build_get_property(bench_cxx_options CXX_COMPILE_OPTIONS)
++    separate_arguments(bench_toolchain_options NATIVE_COMMAND "${CMAKE_CXX_FLAGS}")
++    set(BENCH_FLAGS_STRING "")
++    foreach(flag ${bench_toolchain_options} ${bench_common_options} ${bench_cxx_options} -std=c++20)
++        if(NOT flag MATCHES "^-W" AND NOT flag MATCHES "prefix-map" AND NOT flag MATCHES "diagnostics")
++            string(APPEND BENCH_FLAGS_STRING "${flag} ")
++        endif()
++    endforeach()
++    synth_bench_target(${COMPONENT_LIB} main.cpp)
++
++    # The clock of the submitted engine (see bench_port.h) is esp_timer.
++    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::esp_timer)
++endif()
++
+ # Expose main/'s directory to TinyUSB so it can find tusb_config.h during its own compilation
+ idf_component_get_property(tusb_lib espressif__tinyusb COMPONENT_LIB)
+ target_include_directories(${tusb_lib} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+diff -ruN a/main/main.cpp b/main/main.cpp
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -9,13 +9,24 @@
+ #include "tusb.h"
+ #include "synth.h"
+ #include "voice.h"
++#if SYNTH_BENCH
++#include "bench_port.h"
++#endif
+ 
+ static const char *TAG = "synth";
+ 
+ // Mono samples rendered by one call of the synthesizer, and stereo frames
+ // written to I2S by one iteration of the audio task.
++#if SYNTH_BENCH
++// Bench firmware (-D SYNTH_BENCH=ON): the synthesizer is a part of the bench
++// object in audio_task, which plays a fixed schedule of notes, times every
++// block and reports on the console (see synth_bench.h).
++constexpr std::size_t block_length{BENCH_BL};
++static std::atomic<bench::Bench<BenchPort>*> s_bench{nullptr};
++#else
+ constexpr std::size_t block_length{16};
+ using SynthVoice = FMVoice<block_length>;
++#endif
+ 
+ // ---- PCM5102A I2S GPIOs ------------------------------------------------------
+ static constexpr gpio_num_t I2S_BCK  = GPIO_NUM_4;
+@@ -34,9 +45,50 @@
+ // ---- I2S ---------------------------------------------------------------------
+ static i2s_chan_handle_t s_tx;
+ 
++#if SYNTH_BENCH
++// The two callbacks of the I2S driver. Both run in its interrupt handler
++// (see bench_port.h for what the counters mean).
++//
++// A DMA buffer has been sent. The driver calls this before it puts the
++// buffer into its queue.
++static bool IRAM_ATTR bench_on_sent(i2s_chan_handle_t, i2s_event_data_t *, void *)
++{
++    // Written out here and not a call of BenchPort::lag(), so that this
++    // function, which is placed in RAM, calls nothing that may be in flash.
++    const uint32_t sent{BenchPort::buffers_sent.fetch_add(1, std::memory_order_relaxed) + 1};
++    const uint32_t dropped{BenchPort::send_queue_overflows.load(std::memory_order_relaxed)};
++    const uint32_t complete{BenchPort::frames_written.load(std::memory_order_relaxed) / BenchPort::i2s_frame_num};
++    // The DMA now goes on to the oldest buffer that has been sent again. If
++    // as many buffers as the ring has are not completely refilled, that one
++    // is among them.
++    if (static_cast<int32_t>(sent - dropped - complete) >= static_cast<int32_t>(BenchPort::i2s_desc_num))
++        BenchPort::underruns.fetch_add(1, std::memory_order_relaxed);
++    return false;
++}
++
++// The queue of sent buffers was full, and the driver has dropped its oldest
++// entry.
++static bool IRAM_ATTR bench_on_send_queue_overflow(i2s_chan_handle_t, i2s_event_data_t *, void *)
++{
++    BenchPort::send_queue_overflows.fetch_add(1, std::memory_order_relaxed);
++    return false;
++}
++#endif
++
+ static void i2s_init(void)
+ {
+     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
++#if SYNTH_BENCH
++#ifdef BENCH_I2S_DESC_NUM
++    chan_cfg.dma_desc_num = BENCH_I2S_DESC_NUM;
++#endif
++#ifdef BENCH_I2S_FRAME_NUM
++    chan_cfg.dma_frame_num = BENCH_I2S_FRAME_NUM;
++#endif
++    BenchPort::i2s_desc_num = chan_cfg.dma_desc_num;
++    BenchPort::i2s_frame_num = chan_cfg.dma_frame_num;
++    BenchPort::i2s_isr_core = xPortGetCoreID();
++#endif
+     ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, &s_tx, NULL));
+ 
+     i2s_std_config_t std_cfg = {
+@@ -57,6 +109,12 @@
+         },
+     };
+     ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_tx, &std_cfg));
++#if SYNTH_BENCH
++    i2s_event_callbacks_t callbacks = {};
++    callbacks.on_sent = bench_on_sent;
++    callbacks.on_send_q_ovf = bench_on_send_queue_overflow;
++    ESP_ERROR_CHECK(i2s_channel_register_event_callback(s_tx, &callbacks, NULL));
++#endif
+     ESP_ERROR_CHECK(i2s_channel_enable(s_tx));
+     ESP_LOGI(TAG, "I2S started at %.0f Hz", (double)sample_rate);
+ }
+@@ -78,6 +136,25 @@
+ // which is much smaller. This task has a stack of 32 kB (see app_main).
+ static void audio_task(void *)
+ {
++#if SYNTH_BENCH
++    // As the synthesizer below, the bench object, which contains the
++    // synthesizer, is constructed here, on the stack of this task.
++    static bench::Bench<BenchPort> bench_run;
++    static int16_t bench_buf[block_length * 2];
++
++    BenchPort::audio_task = xTaskGetCurrentTaskHandle();
++    // Prints the header, from this task, before the first block.
++    bench_run.begin();
++    s_bench.store(&bench_run);
++
++    for (;;) {
++        bench_run.block(bench_buf);
++
++        size_t written;
++        i2s_channel_write(s_tx, bench_buf, sizeof(bench_buf), &written, portMAX_DELAY);
++        BenchPort::frames_written.fetch_add(written / (2 * sizeof(int16_t)), std::memory_order_relaxed);
++    }
++#else
+     // A static object inside the function: it is constructed when the task
+     // gets here for the first time, i.e., on the stack of this task, and it
+     // takes no memory from the heap.
+@@ -123,7 +200,22 @@
+         size_t written;
+         i2s_channel_write(s_tx, buf, sizeof(buf), &written, portMAX_DELAY);
+     }
++#endif
++}
++
++#if SYNTH_BENCH
++// Prints the results of the bench: a task of low priority on the other core
++// than the audio task.
++static void bench_print_task(void *)
++{
++    for (;;) {
++        bench::Bench<BenchPort> *bench_run = s_bench.load();
++        if (bench_run != nullptr)
++            bench_run->poll();
++        vTaskDelay(1);
++    }
+ }
++#endif
+ 
+ // ---- USB + MIDI task ---------------------------------------------------------
+ static usb_phy_handle_t s_phy;
+@@ -158,6 +250,13 @@
+             const uint8_t d1     = packet[2];
+             const uint8_t d2     = packet[3];
+ 
++#if SYNTH_BENCH
++            // Bench firmware: the notes come from the schedule. MIDI packets
++            // are read, so that the USB side behaves as in the normal
++            // firmware, and are not used.
++            (void)status; (void)d1; (void)d2;
++            continue;
++#endif
+             NoteEvent ev{};
+             switch (status & 0xF0u) {
+                 case 0x90u:
+@@ -189,8 +288,17 @@
+     // usb_midi_task → Core 0, priority 5: MIDI latency of a few ms is acceptable.
+     // Stack 32768: chosen for the submitted version of the engine, whose
+     // construction took about 18 kB of stack (see audio_task); not reduced since.
++#if SYNTH_BENCH
++    xTaskCreatePinnedToCore(audio_task, "audio", BenchPort::audio_stack, NULL,
++                            BenchPort::audio_priority, NULL, BenchPort::audio_core);
++#if BENCH_USB
++    xTaskCreatePinnedToCore(usb_midi_task, "usb_midi", 4096, NULL, 5, NULL, 0);
++#endif
++    xTaskCreatePinnedToCore(bench_print_task, "bench_print", 8192, NULL, 1, NULL, 0);
++#else
+     xTaskCreatePinnedToCore(audio_task,    "audio",    32768, NULL, 10, NULL, 1);
+     xTaskCreatePinnedToCore(usb_midi_task, "usb_midi",  4096, NULL,  5, NULL, 0);
++#endif
+ }
+ 
+ // ---- USB descriptor callbacks ------------------------------------------------
+diff -ruN a/sdkconfig.bench.submitted b/sdkconfig.bench.submitted
+--- a/sdkconfig.bench.submitted	1970-01-01 00:00:00.000000000 +0000
++++ b/sdkconfig.bench.submitted
+@@ -0,0 +1,5 @@
++# Given after sdkconfig.defaults for the bench build that repeats the
++# submitted measurement: the optimization level of the submitted firmware,
++# -Og, which is the ESP-IDF default, instead of -O2.
++#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench.submitted" ...
++CONFIG_COMPILER_OPTIMIZATION_DEBUG=y

@@ -1,0 +1,4 @@
+EXT-A-fm-li.log: id=EXT-A-fm-li board=stm32f411 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=6 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 66 windows, 24 traces, 6 scenario runs, done
+    sweep, steady state: 1577 + 2961 cycles per voice (9.25 % of the nominal period per voice, largest residual 2 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+1 runs, 66 windows, 0 lines with a wrong checksum, 0 problems

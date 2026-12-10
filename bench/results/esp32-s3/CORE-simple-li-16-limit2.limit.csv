@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-simple-li-16-limit2.log,CORE-simple-li-16-limit2,esp32-s3,Simple,LI,16,53,sweep,0,53,49,97.175,1,6,50,window S: miss=241 xrun=2; window S: miss=246 xrun=2,yes

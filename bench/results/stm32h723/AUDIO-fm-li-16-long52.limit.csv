@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+AUDIO-fm-li-16-long52.log,AUDIO-fm-li-16-long52,stm32h723,FM,LI,16,52,audio,52,52,2,6.469,1,16,52,window A1: over=2100 miss=1353 slip=349.6,yes

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+FIT-fm-li-both-d6000.log,FIT-fm-li-both-d6000,stm32f411,v2,FM,LI,16,18,6,4745.717,2943.471,4520.393,45.449,183.967,30.661,9.198,49.435,14.830,9.259

@@ -1,0 +1,4 @@
+OPT-irqmask-fm-li-16.log: id=OPT-irqmask-fm-li-16 board=stm32f411 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 126 windows, 36 traces, 6 scenario runs, done
+    sweep, steady state: 1722 + 2895 cycles per voice (9.05 % of the nominal period per voice, largest residual 23 cycles)
+    sweep: the output kept up with up to 9 voices (largest block 89.8 % of the nominal period); with 10: window S: miss=1; window S: miss=2; window T: miss=1785 slip=11.2; window T: miss=1853 slip=11.2; window T: miss=1857 slip=11.3
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

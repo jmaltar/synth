@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-simple-ramp-16-limit2.log,CORE-simple-ramp-16-limit2,esp32-s3,Simple,Ramp,16,59,sweep,0,59,55,97.235,1,6,56,window S: miss=400 xrun=5 slip=113.9; window S: miss=402 xrun=5 slip=114.6,yes

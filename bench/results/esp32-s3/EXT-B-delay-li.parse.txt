@@ -1,0 +1,4 @@
+EXT-B-delay-li.log: id=EXT-B-delay-li board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=6 fx=delay quiet=1 opt="-O2 -std=c++20": 72 windows, 21 traces, 6 scenario runs, done
+    sweep, steady state: 2301 + 4158 cycles per voice (5.20 % of the nominal period per voice, largest residual 31 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+1 runs, 72 windows, 0 lines with a wrong checksum, 0 problems

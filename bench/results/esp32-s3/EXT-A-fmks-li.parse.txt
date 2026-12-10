@@ -1,0 +1,5 @@
+EXT-A-fmks-li.log: id=EXT-A-fmks-li board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM+KS env=LI bl=16 slots=6 fx=none quiet=1 opt="-O2 -std=c++20": 877 windows, 178 traces, 59 scenario runs, done
+    sweep, steady state: 1884 + 4240 cycles per voice (5.30 % of the nominal period per voice, largest residual 35 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+    together: the output kept up for every number of voices tried (1 to 6); the limit was not reached
+1 runs, 877 windows, 0 lines with a wrong checksum, 0 problems

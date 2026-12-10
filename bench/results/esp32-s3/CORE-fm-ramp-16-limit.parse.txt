@@ -1,0 +1,4 @@
+CORE-fm-ramp-16-limit.log: id=CORE-fm-ramp-16-limit board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM env=Ramp bl=16 slots=26 fx=none quiet=1 opt="-O2 -std=c++20": 165 windows, 48 traces, 3 scenario runs, done
+    sweep, steady state: 2120 + 3684 cycles per voice (4.60 % of the nominal period per voice, largest residual 280 cycles)
+    sweep: the output kept up with up to 20 voices (largest block 95.7 % of the nominal period); with 21: window S: over=2695 miss=544 xrun=11 slip=182.7; window S: over=2705 miss=539 xrun=11 slip=182.7; window S: over=2771 miss=539 xrun=11 slip=182.7; window T: over=692; window T: over=694; window T: over=695
+1 runs, 165 windows, 0 lines with a wrong checksum, 0 problems

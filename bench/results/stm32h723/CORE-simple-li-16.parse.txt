@@ -1,0 +1,4 @@
+CORE-simple-li-16.log: id=CORE-simple-li-16 board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=Simple env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 126 windows, 57 traces, 6 scenario runs, done
+    sweep, steady state: 957 + 831 cycles per voice (0.62 % of the nominal period per voice, largest residual 7 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 16); the limit was not reached
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

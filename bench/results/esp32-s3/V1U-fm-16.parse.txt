@@ -1,0 +1,4 @@
+V1U-fm-16.log: id=V1U-fm-16 board=esp32-s3 engine=v1 (c10a8373c4f5) voice=FM env=LI bl=16 slots=16 fx=none quiet=0 opt="-O2 -std=gnu++20": 126 windows, 57 traces, 6 scenario runs, done
+    sweep, steady state: 3555 + 4893 cycles per voice (6.12 % of the nominal period per voice, largest residual 424 cycles)
+    sweep: the output kept up with up to 11 voices (largest block 92.6 % of the nominal period); with 12: window T: over=103; window T: over=106; window T: over=112
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

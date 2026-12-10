@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-simple-ramp-64.log,CORE-simple-ramp-64,stm32h723,Simple,Ramp,64,16,sweep,0,16,16,9.154,6,64,,,no: every number of voices that was tried is kept up with

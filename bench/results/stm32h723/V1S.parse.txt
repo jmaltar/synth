@@ -1,0 +1,4 @@
+V1S.log: id=V1S board=stm32h723 engine=v1 (c10a8373c4f5) voice=FM env=LI bl=16 slots=16 fx=none quiet=0 opt="-Os -g0 -std=gnu++20": 126 windows, 54 traces, 6 scenario runs, done
+    sweep, steady state: 3274 + 7839 cycles per voice (5.88 % of the nominal period per voice, largest residual 23 cycles)
+    sweep: the output kept up with up to 15 voices (largest block 91.8 % of the nominal period); with 16: window R: over=4500 miss=2794 slip=519.4; window R: over=4500 miss=2798 slip=519.3; window R: over=4500 miss=2812 slip=519.4; window S: miss=1; window T: miss=14; window T: miss=15
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

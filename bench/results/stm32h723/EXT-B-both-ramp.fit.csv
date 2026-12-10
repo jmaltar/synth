@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+EXT-B-both-ramp.log,EXT-B-both-ramp,stm32h723,v2,FM,Ramp,16,18,6,3933.498,2217.577,3827.399,5.306,138.599,5.544,1.663,9.834,2.950,58.352

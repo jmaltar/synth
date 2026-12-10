@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-fm-li-16.log,CORE-fm-li-16,stm32f411,v2,FM,LI,16,48,16,1727.409,2894.935,1098.050,23.395,180.933,30.156,9.047,17.994,5.398,10.457

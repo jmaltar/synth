@@ -1,0 +1,2 @@
+OPT-long-fm-li-16.log: id=OPT-long-fm-li-16 board=stm32f411 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 32 windows, 1 traces, 1 scenario runs, done
+1 runs, 32 windows, 0 lines with a wrong checksum, 0 problems

@@ -1,0 +1,322 @@
+diff -ruN a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -35,6 +35,46 @@
+ # Enable CMake support for ASM, C and C++ languages
+ enable_language(C CXX ASM)
+ 
++# The bench firmware: with -DSYNTH_BENCH=ON -DBENCH_DIR=<directory of
++# synth_bench.h> the firmware plays a fixed schedule of notes, times every
++# block and reports over the UART. Its options are listed in bench.cmake.
++# With OFF nothing below changes the build.
++option(SYNTH_BENCH "Build the bench firmware instead of the synthesizer" OFF)
++if(SYNTH_BENCH)
++    set(BENCH_DIR "" CACHE PATH "Directory of synth_bench.h and bench.cmake")
++    if(NOT EXISTS ${BENCH_DIR}/bench.cmake)
++        message(FATAL_ERROR "SYNTH_BENCH needs -DBENCH_DIR=<directory of synth_bench.h and bench.cmake>")
++    endif()
++    include(${BENCH_DIR}/bench.cmake)
++    synth_bench_flags()
++    set(SYNTH_SLOTS ${BENCH_SLOTS})
++
++    # With -DBENCH_DATA_AXI=ON, .data and .bss (the synthesizer, its tables
++    # and the effects) are placed in the AXI SRAM instead of the DTCM. The
++    # stack stays in the DTCM. The linker script for it is written from the
++    # one of the project, so that the two cannot differ in anything else.
++    option(BENCH_DATA_AXI "Bench: place .data and .bss in the AXI SRAM" OFF)
++    if(BENCH_DATA_AXI)
++        set(project_script "${CMAKE_SOURCE_DIR}/STM32H723XG_FLASH.ld")
++        set(axi_script "${CMAKE_BINARY_DIR}/STM32H723XG_FLASH_data_axi.ld")
++        file(READ ${project_script} script)
++        # Every output section that is in the DTCM goes to the AXI SRAM,
++        # except the last one, which reserves the heap and the stack.
++        string(FIND "${script}" "._user_heap_stack" heap_stack_at)
++        if(heap_stack_at EQUAL -1)
++            message(FATAL_ERROR "BENCH_DATA_AXI: ._user_heap_stack was not found in ${project_script}")
++        endif()
++        string(SUBSTRING "${script}" 0 ${heap_stack_at} script_data)
++        string(SUBSTRING "${script}" ${heap_stack_at} -1 script_heap_stack)
++        string(REPLACE ">DTCMRAM" ">RAM_D1" script_data "${script_data}")
++        set(script "${script_data}${script_heap_stack}")
++        file(WRITE ${axi_script} "${script}")
++        string(REPLACE "${project_script}" "${axi_script}" CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}")
++    endif()
++else()
++    set(SYNTH_SLOTS 9)
++endif()
++
+ # Create an executable object type
+ add_executable(${CMAKE_PROJECT_NAME})
+ 
+@@ -97,10 +137,15 @@
+ # Add project symbols (macros)
+ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+     CFG_TUSB_MCU=OPT_MCU_STM32H7
+-    SYNTH_N_VOICES=9
++    SYNTH_N_VOICES=${SYNTH_SLOTS}
+     ENABLE_CPU_CACHES=$<BOOL:${ENABLE_CPU_CACHES}>
+ )
+ 
++if(SYNTH_BENCH)
++    synth_bench_cxx_flags(BENCH_FLAGS_STRING)
++    synth_bench_target(${CMAKE_PROJECT_NAME} Core/Src/main.cpp)
++endif()
++
+ # Remove wrong libob.a library dependency when using cpp files
+ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
+ 
+diff -ruN a/Core/Inc/bench_port.h b/Core/Inc/bench_port.h
+--- a/Core/Inc/bench_port.h	1970-01-01 00:00:00.000000000 +0000
++++ b/Core/Inc/bench_port.h
+@@ -0,0 +1,76 @@
++#ifndef BENCH_PORT_H
++#define BENCH_PORT_H
++
++// The board side of the bench firmware for the STM32H723: the Port that
++// synth_bench.h asks for. Included by main.cpp when the project is configured
++// with -DSYNTH_BENCH=ON, and by no other file.
++
++#include "main.h"
++#include "synth_bench.h"
++#include "synth_bench_cortex_m.h"
++
++// Options of this board; set them with -DBENCH_EXTRA_DEFS="NAME=VALUE;...".
++// The two caches together are switched with -DENABLE_CPU_CACHES=OFF, as in
++// the normal firmware; the two options below switch one of them off.
++#ifndef BENCH_USB
++#define BENCH_USB 1             // 0: the USB peripheral and TinyUSB are not started
++#endif
++#ifndef BENCH_ICACHE
++#define BENCH_ICACHE 1          // 0: the instruction cache stays off
++#endif
++#ifndef BENCH_DCACHE
++#define BENCH_DCACHE 1          // 0: the data cache stays off
++#endif
++#ifndef BENCH_FZ
++#define BENCH_FZ 0              // 1: the FPU replaces denormal numbers by zero
++#endif
++
++extern UART_HandleTypeDef huart4;
++
++#if BENCH_ENGINE == 1
++// The submitted engine asks the project for a clock. As in the submitted
++// firmware, it is the millisecond tick of the HAL.
++uint64_t ticks_by_far() {
++    return static_cast<uint64_t>(HAL_GetTick());
++}
++#endif
++
++struct BenchPort: bench_cortex_m::Common {
++    static constexpr const char* board{"stm32h723"};
++    static constexpr const char* cpu{"cortex-m7"};
++
++    // Where the object that holds the synthesizer is: "dtcm" or "axi". Set
++    // in main().
++    static inline const char* data_region{"unknown"};
++
++    static void write(const char* text, std::size_t length) {
++        HAL_UART_Transmit(&huart4, reinterpret_cast<uint8_t*>(const_cast<char*>(text)),
++                          static_cast<uint16_t>(length), HAL_MAX_DELAY);
++    }
++
++    // Called once the system clock is configured.
++    static void start() {
++        bench_cortex_m::start_counter();
++#if BENCH_FZ
++        bench_cortex_m::flush_to_zero();
++#endif
++    }
++
++    static void describe(bench::Line& line) {
++        const uint32_t ccr{SCB->CCR};
++        line.add("f_hclk", HAL_RCC_GetHCLKFreq())
++            .add("flash_ws", FLASH->ACR & FLASH_ACR_LATENCY)
++            .add("icache", (ccr & SCB_CCR_IC_Msk) != 0 ? 1 : 0)
++            .add("dcache", (ccr & SCB_CCR_DC_Msk) != 0 ? 1 : 0)
++            .add("data", data_region)
++            .add("dma_buf", "axi-noncacheable")
++            .add("irq_audio", NVIC_GetPriority(DMA1_Stream0_IRQn))
++            .add("irq_usb", NVIC_GetPriority(OTG_HS_IRQn))
++            .add("irq_systick", NVIC_GetPriority(SysTick_IRQn))
++            .add("usb", BENCH_USB)
++            .add("uart", "UART4@115200");
++        describe_memory(line);
++    }
++};
++
++#endif
+diff -ruN a/Core/Src/main.cpp b/Core/Src/main.cpp
+--- a/Core/Src/main.cpp
++++ b/Core/Src/main.cpp
+@@ -8,6 +8,9 @@
+ #include <cstdint>
+ #include "synth.h"
+ #include "voice.h"
++#if SYNTH_BENCH
++#include "bench_port.h"
++#endif
+ 
+ /* Peripheral handles */
+ I2S_HandleTypeDef  hi2s1;
+@@ -17,7 +20,11 @@
+ 
+ // Mono samples rendered by one call of the synthesizer, i.e., by one DMA
+ // callback.
++#if SYNTH_BENCH
++constexpr std::size_t block_length{BENCH_BL};
++#else
+ constexpr std::size_t block_length{16};
++#endif
+ 
+ // The DMA buffer holds two blocks. One block is block_length stereo frames,
+ // i.e., 2 * block_length 16-bit values.
+@@ -46,9 +53,16 @@
+ #define ENABLE_CPU_CACHES 1
+ #endif
+ 
++#if SYNTH_BENCH
++// Bench firmware (-DSYNTH_BENCH=ON): the synthesizer is a part of bench_run,
++// which plays a fixed schedule of notes, times every block and reports over
++// the UART (see synth_bench.h).
++bench::Bench<BenchPort> bench_run;
++#else
+ // using SynthVoice = SimpleVoice<block_length>;
+ using SynthVoice = FMVoice<block_length>;
+ Synth<SynthVoice> synth;
++#endif
+ 
+ /* DWT callback timing (experiment — uncomment to enable)
+ volatile uint32_t cb_min   = UINT32_MAX;
+@@ -68,17 +82,31 @@
+ */
+ 
+ extern "C" void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s) {
++#if SYNTH_BENCH
++    bench_run.block(audio_buffer);
++#else
+     synth(audio_buffer);
++#endif
+ }
+ 
+ extern "C" void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s) {
++#if SYNTH_BENCH
++    bench_run.block(audio_buffer + half_buffer_length);
++#else
+     synth(audio_buffer + half_buffer_length);
++#endif
+ }
+ 
+ static void midi_task(void) {
+     uint8_t packet[4];
+     while (tud_midi_available()) {
+         if (!tud_midi_packet_read(packet)) break;
++#if SYNTH_BENCH
++        // Bench firmware: the notes come from the schedule. MIDI packets are
++        // read, so that the USB side behaves as in the normal firmware, and
++        // are not used.
++        continue;
++#else
+ 
+         uint8_t status = packet[1];
+         uint8_t d1     = packet[2];
+@@ -98,6 +126,7 @@
+             default:
+                 break;
+         }
++#endif
+     }
+ }
+ 
+@@ -262,12 +291,25 @@
+ 
+ int main(void)
+ {
++#if SYNTH_BENCH
++    BenchPort::stack_boot = bench_cortex_m::stack_high_water();
++    BenchPort::data_region = reinterpret_cast<uintptr_t>(&bench_run) >= 0x24000000u ? "axi" : "dtcm";
++#endif
++
+     MPU_Config();
+ 
+     /* The caches are enabled after the MPU, so that the audio buffer is
+        already non-cacheable when the data cache is switched on. Both
+        functions invalidate their cache before they enable it. */
+-#if ENABLE_CPU_CACHES
++#if SYNTH_BENCH
++    // Bench firmware: each cache can also be left off alone.
++#if ENABLE_CPU_CACHES && BENCH_ICACHE
++    SCB_EnableICache();
++#endif
++#if ENABLE_CPU_CACHES && BENCH_DCACHE
++    SCB_EnableDCache();
++#endif
++#elif ENABLE_CPU_CACHES
+     SCB_EnableICache();
+     SCB_EnableDCache();
+ #endif
+@@ -284,16 +326,36 @@
+     DWT->CYCCNT = 0;
+     DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
+     */
++#if SYNTH_BENCH
++    BenchPort::start();
++#endif
+ 
+     MX_DMA_Init();
+     MX_I2S1_Init();
++#if !SYNTH_BENCH || BENCH_USB
+     MX_USB_OTG_HS_PCD_Init();
+     tusb_init();
++#endif
++#if SYNTH_BENCH
++    // The header is printed before the audio starts.
++    bench_run.begin();
++    // The bench reads the position of this DMA stream after every block.
++    BenchPort::attach(hi2s1.hdmatx, audio_buffer);
++#endif
+     HAL_I2S_Transmit_DMA(&hi2s1, reinterpret_cast<uint16_t*>(audio_buffer), audio_buffer_length);
+ 
+     while (1) {
++#if SYNTH_BENCH
++#if BENCH_USB
+         tud_task();
+         midi_task();
++#endif
++        // Prints at most one line; the audio interrupt keeps running meanwhile.
++        bench_run.poll();
++#else
++        tud_task();
++        midi_task();
++#endif
+ 
+         /* DWT timing report (experiment — uncomment to enable)
+         static uint32_t last_print = 0;
+diff -ruN a/Core/Src/stm32h7xx_it.c b/Core/Src/stm32h7xx_it.c
+--- a/Core/Src/stm32h7xx_it.c
++++ b/Core/Src/stm32h7xx_it.c
+@@ -229,9 +229,25 @@
+ }
+ 
+ /* USER CODE BEGIN 1 */
++#if SYNTH_BENCH
++/* Bench firmware: the entries of this handler and the cycles spent in it
++   are counted (the counters are defined in synth_bench_cortex_m.h). It has
++   the same priority as the audio interrupt, so it does not interrupt the
++   audio callback; the counters show whether it ran at all. */
++extern volatile uint32_t bench_preempt_count;
++extern volatile uint32_t bench_preempt_cycles;
++
++void OTG_HS_IRQHandler(void) {
++    const uint32_t t0 = DWT->CYCCNT;
++    tud_int_handler(0);
++    bench_preempt_cycles += DWT->CYCCNT - t0;
++    bench_preempt_count += 1;
++}
++#else
+ void OTG_HS_IRQHandler(void) {
+     tud_int_handler(0);
+ }
++#endif
+ /* USER CODE END 1 */
+ 
+ /* USER CODE BEGIN 1 */

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+EXT-A-fmks-li.log,EXT-A-fmks-li,esp32-s3,v2,FM+KS,LI,16,18,6,1883.761,4240.107,1239.371,35.373,265.007,17.667,5.300,7.849,2.355,18.423

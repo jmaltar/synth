@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+V1S.log,V1S,esp32-s3,v1,FM,LI,64,48,16,16808.876,27153.317,12471.096,974.680,424.271,113.139,8.485,70.037,5.253,11.166

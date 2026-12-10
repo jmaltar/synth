@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-simple-ramp-16-limit.log,CORE-simple-ramp-16-limit,stm32f411,Simple,Ramp,16,34,sweep,0,34,27,89.197,15,16,28,window T: miss=1,yes

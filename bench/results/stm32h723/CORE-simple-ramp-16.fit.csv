@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-simple-ramp-16.log,CORE-simple-ramp-16,stm32h723,v2,Simple,Ramp,16,48,16,949.966,728.955,898.952,5.480,45.560,1.822,0.547,2.375,0.712,181.607

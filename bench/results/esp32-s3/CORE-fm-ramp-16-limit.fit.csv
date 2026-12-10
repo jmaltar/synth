@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-fm-ramp-16-limit.log,CORE-fm-ramp-16-limit,esp32-s3,v2,FM,Ramp,16,78,26,2119.845,3683.832,1896.050,280.085,230.240,15.349,4.605,8.833,2.650,21.141

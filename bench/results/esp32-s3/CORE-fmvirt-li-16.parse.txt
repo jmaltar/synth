@@ -1,0 +1,4 @@
+CORE-fmvirt-li-16.log: id=CORE-fmvirt-li-16 board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM-virtual env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -std=c++20": 126 windows, 57 traces, 6 scenario runs, done
+    sweep, steady state: 1989 + 4219 cycles per voice (5.27 % of the nominal period per voice, largest residual 37 cycles)
+    sweep: the output kept up with up to 14 voices (largest block 96.8 % of the nominal period); with 15: window T: over=558
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

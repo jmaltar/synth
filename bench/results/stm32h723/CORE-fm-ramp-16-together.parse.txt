@@ -1,0 +1,6 @@
+CORE-fm-ramp-16-together.log: id=CORE-fm-ramp-16-together board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=FM env=Ramp bl=16 slots=61 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 2196 windows, 732 traces, 3 scenario runs, done
+    together: the output kept up with up to 41 voices (largest block 74.3 % of the nominal period); with 42: window F: miss=1
+PROBLEM: CORE-fm-ramp-16-together.log:15382: wrong checksum, line ignored
+PROBLEM: CORE-fm-ramp-16-together.log (CORE-fm-ramp-16-together): window 1843 has no X line
+PROBLEM: CORE-fm-ramp-16-together.log (CORE-fm-ramp-16-together): window 1844 has no X line
+1 runs, 2196 windows, 1 lines with a wrong checksum, 3 problems

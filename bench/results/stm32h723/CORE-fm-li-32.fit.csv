@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-fm-li-32.log,CORE-fm-li-32,stm32h723,v2,FM,LI,32,48,16,1716.274,4739.151,1625.735,5.134,148.098,11.848,1.777,4.291,0.644,55.907

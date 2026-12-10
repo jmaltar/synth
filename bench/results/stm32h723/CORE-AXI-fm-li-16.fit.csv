@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-AXI-fm-li-16.log,CORE-AXI-fm-li-16,stm32h723,v2,FM,LI,16,48,16,1016.961,2430.538,920.581,5.857,151.909,6.076,1.823,2.542,0.763,54.439

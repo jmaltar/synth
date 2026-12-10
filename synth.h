@@ -2,260 +2,319 @@
 #define SYNTH_H
 
 #include <algorithm>
-#include <cstdint>
 #include <array>
 #include <cmath>
-#include "voice.h"
+#include <cstddef>
+#include <cstdint>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <variant>
+
+#include "constants.h"
+#include "effect.h"
 #include "utils.h"
+#include "voice.h"
 
-#include <limits>
-
-template <typename V>
+// Polyphonic synthesizer with n_voices slots.
+//
+// Synth owns everything about notes: which slot plays which note, the order
+// in which notes were started, which slot is given to a new note, and the
+// short fade that silences a voice before it is reused. A voice is only
+// asked to start, to release, to render a block and to report whether and
+// how loudly it still sounds (see the Voice concept in voice.h).
+//
+// With one voice type, Synth<V>, every slot holds a V. With several,
+// Synth<V, More...>, every slot can hold a voice of any of the listed types,
+// one at a time, and each note-on says which one it wants: `kind` is the
+// position of the type in the list, starting from 0. A slot is then as large
+// as the largest of the types. No memory is allocated and no virtual function
+// is involved in either case.
+//
+// Effects (see the Effect concept in effect.h) are not a part of Synth. They
+// are given to it when a block is rendered and are applied to the mixed
+// signal of all the voices.
+template <Voice V, Voice... More>
 struct Synth {
-    static constexpr size_t BL = V::block_length;
+    static_assert(((More::block_length == V::block_length) && ...),
+                  "the voice types of one Synth must have the same block length");
 
-    std::array<sample_t, BL * 2> conversion_buffer{};
+    static constexpr std::size_t BL = V::block_length;
+    static constexpr std::size_t n_kinds = 1 + sizeof...(More);
+    static constexpr bool mixed = n_kinds > 1;
 
-    std::array<V, n_voices> voices{};
-    sample_t sr;
+    struct None {};
+    using Stored = std::conditional_t<mixed, std::variant<V, More...>, V>;
+    using Presets = std::conditional_t<mixed, std::tuple<V, More...>, None>;
 
-    sample_t current_norm{1.0};
+    struct Slot {
+        int note{-1};               // MIDI note being played, -1 if the slot is free
+        std::size_t kind{0};        // voice type that plays it
+        bool held{false};           // true from note-on until the matching note-off
+        uint64_t started_at{0};     // value of note_counter when the note was started
 
-    Synth(sample_t sample_rate);
+        bool fading{false};         // the voice is being faded out before reuse
+        sample_t fade_x{1.0};       // state of the fade curve
+        uint32_t fade_left{0};      // samples of fade still to be rendered
+        int pending_note{-1};       // note to start once the fade is over, -1 if none
+        int pending_velocity{0};
+        std::size_t pending_kind{0};
+    };
 
-    int policy();
-    void note_off(int note);
-    void note_on(int note, int velocity);
+    std::array<Stored, n_voices> voices{};
+    std::array<Slot, n_voices> slots{};
 
-    void process_sample_by_sample(sample_t* out);
-    void process_sample_by_sample(int16_t* out);
+    // Only with several voice types: one voice of each type, from which a
+    // slot is initialized when it changes its type. Use configure() to set
+    // the parameters of a voice type.
+    [[no_unique_address]] Presets presets{};
 
-    void operator()(sample_t* out);
-    void operator()(int16_t* out);
+    std::array<sample_t, BL> voice_buffer{};
+    std::array<sample_t, BL> mix_buffer{};
 
+    uint64_t note_counter{0};
 
-    void set_oscillator_1(Wavetable wavetable);
-    void set_oscillator_up();
-    void set_oscillator_down();
+    // Fade curve: exp(-2u) for u in [0, 1], shifted and scaled to run from
+    // 1 to 0, advanced by one multiplication per sample.
+    static constexpr sample_t fade_floor = sample_t(0.1353352832366127);    // exp(-2)
+    static constexpr sample_t fade_scale = sample_t(1.0) / (sample_t(1.0) - fade_floor);
+    sample_t fade_ratio;
+
+    Synth();
+
+    void note_on(int note, int velocity, std::size_t kind = 0);
+    void note_off(int note, std::size_t kind = 0);
+
+    void render(sample_t* out);         // BL mono samples
+
+    // BL stereo frames, interleaved, as sample_t or as 16-bit integers. The
+    // effects, if there are any, are applied to the mono signal in the given
+    // order before it is written to both channels, e.g.,
+    //   synth(out, delay, reverb);
+    template <Effect... Fx> void operator()(sample_t* out, Fx&... effects);
+    template <Effect... Fx> void operator()(int16_t* out, Fx&... effects);
+
+    // Applies f to every voice of type T, e.g.,
+    //   synth.configure<FMVoice<16>>([](auto& v) { v.fm_index = 2; });
+    template <typename T, typename F>
+    void configure(F&& f) {
+        if constexpr (mixed) {
+            f(std::get<T>(presets));
+            for (Stored& stored : voices)
+                if (T* voice{std::get_if<T>(&stored)})
+                    f(*voice);
+        } else {
+            for (T& voice : voices)
+                f(voice);
+        }
+    }
+
+private:
+    // Calls f with the voice in slot slot_i, whatever its type. With several
+    // voice types this is a chain of comparisons on the index of the variant.
+    template <typename Self, typename F, std::size_t... I>
+    static void visit(Self& self, std::size_t slot_i, F&& f, std::index_sequence<I...>) {
+        if constexpr (mixed) {
+            auto& stored{self.voices[slot_i]};
+            const std::size_t kind{stored.index()};
+            ((kind == I ? f(*std::get_if<I>(&stored)) : void()), ...);
+        } else {
+            f(self.voices[slot_i]);
+        }
+    }
+
+    template <typename F>
+    void visit(std::size_t slot_i, F&& f) { visit(*this, slot_i, f, std::make_index_sequence<n_kinds>{}); }
+    template <typename F>
+    void visit(std::size_t slot_i, F&& f) const { visit(*this, slot_i, f, std::make_index_sequence<n_kinds>{}); }
+
+    // Makes the slot hold a voice of the given type, copied from its preset.
+    template <std::size_t... I>
+    void become(std::size_t slot_i, std::size_t kind, std::index_sequence<I...>) {
+        ((kind == I ? void(voices[slot_i].template emplace<I>(std::get<I>(presets))) : void()), ...);
+    }
+
+    int pick_slot() const;
+    void start(std::size_t slot_i, int note, int velocity, std::size_t kind);
+    void fade(Slot& slot, sample_t* buffer);
 };
 
-template <typename V>
-Synth<V>::Synth(sample_t sample_rate):
-    sr{sample_rate}
+template <Voice V, Voice... More>
+Synth<V, More...>::Synth():
+    fade_ratio{std::exp(sample_t{-2} / static_cast<sample_t>(steal_fade_length - 1))}
 {
-    voices[0].adsr_init();
 }
 
-template <typename V>
-int Synth<V>::policy() {
-    int best_free_index{-1};
-    uint64_t best_free_started_at{std::numeric_limits<uint64_t>::max()};
+// Chooses the slot for a new note, or -1 if the note has to be dropped.
+// A free slot is preferred. Otherwise the quietest voice whose key has
+// already been released is taken, the oldest one among equally quiet voices.
+// Voices whose key is still held are never taken.
+template <Voice V, Voice... More>
+int Synth<V, More...>::pick_slot() const {
+    int best_free{-1};
+    uint64_t best_free_started_at{UINT64_MAX};
 
-    int best_release_index{-1};
-    sample_t best_release_adsr_value{1.0};
-    uint64_t best_release_started_at{std::numeric_limits<uint64_t>::max()};
+    int best_released{-1};
+    sample_t best_released_level{1.0};
+    uint64_t best_released_started_at{UINT64_MAX};
 
+    for (std::size_t i{0}; i < n_voices; ++i) {
+        const Slot& slot{slots[i]};
 
-    uint16_t voice_i{0};
-    for (V& voice: voices) {
-        bool is_assigned{voice.current_note != -1};
-        bool at_idle{voice.adsr.idle};
-        bool at_release{voice.adsr.in_release()};
-        uint64_t started_at{voice.started_at};
-        sample_t last_value{voice.adsr.current_level};
-
-        if (!is_assigned || at_idle) {
-            bool better_candidate{started_at < best_free_started_at};
-
-            if (better_candidate)
-            {
-                best_free_index = voice_i;
-                best_free_started_at = started_at;
+        if (slot.note == -1) {
+            if (slot.started_at < best_free_started_at) {
+                best_free = static_cast<int>(i);
+                best_free_started_at = slot.started_at;
             }
+        } else if (!slot.held && !slot.fading) {
+            sample_t level{0.0};
+            visit(i, [&level](const auto& voice) { level = voice.level(); });
+            const bool quieter{level < best_released_level};
+            const bool older{level == best_released_level && slot.started_at < best_released_started_at};
 
-        } else if (at_release) {
-            bool condition_1{last_value < best_release_adsr_value};
-            bool condition_2{last_value == best_release_adsr_value && started_at < best_release_started_at};
-            bool better_candidate{condition_1 || condition_2};
-
-            if (better_candidate)
-            {
-                best_release_index = voice_i;
-                best_release_adsr_value = last_value;
-                best_release_started_at = started_at;
+            if (quieter || older) {
+                best_released = static_cast<int>(i);
+                best_released_level = level;
+                best_released_started_at = slot.started_at;
             }
         }
-
-        ++voice_i;
     }
 
-    if (best_free_index != -1)
-        return best_free_index;
-    else if (best_release_index != -1)
-        return best_release_index;
-    else return -1;
+    return best_free != -1 ? best_free : best_released;
 }
 
-template <typename V>
-void Synth<V>::note_on(int note, int velocity) {
-    int voice_i{policy()};
-    if (voice_i != -1)
-        voices[voice_i].assign(note, velocity);
-}
+template <Voice V, Voice... More>
+void Synth<V, More...>::start(std::size_t slot_i, int note, int velocity, std::size_t kind) {
+    Slot& slot{slots[slot_i]};
+    slot.note = note;
+    slot.kind = kind;
+    slot.held = true;
+    slot.started_at = ++note_counter;
+    slot.fading = false;
+    slot.pending_note = -1;
 
-template <typename V>
-void Synth<V>::note_off(int note) {
-    uint16_t voice_i{0};
-    for (V& voice: voices) {
-        if (voice.current_note == note)
-            voice.adsr_off();
-        else if (voice.POR_note == note) {
-            // std::cout << "POR OFF\n";
-            voice.por_off();
-        }
-
-        ++voice_i;
+    if constexpr (mixed) {
+        if (voices[slot_i].index() != kind)
+            become(slot_i, kind, std::make_index_sequence<n_kinds>{});
     }
+    visit(slot_i, [note, velocity](auto& voice) { voice.note_on(note, velocity); });
 }
 
-template <typename V>
-void Synth<V>::set_oscillator_1(Wavetable wavetable) {
-    for (V& voice: voices)
-        voice.oscillator.set_table(wavetable);
-}
+template <Voice V, Voice... More>
+void Synth<V, More...>::note_on(int note, int velocity, std::size_t kind) {
+    if (kind >= n_kinds)
+        return;
 
-template <typename V>
-void Synth<V>::set_oscillator_up() {
-    uint8_t i{static_cast<uint8_t>(voices[0].oscillator.wavetable)};
+    const int slot_i{pick_slot()};
+    if (slot_i == -1)
+        return;
 
-    if (--i == 0)
-        i = 5;
-
-    Wavetable wavetable_new{static_cast<Wavetable>(i)};
-    set_oscillator_1(wavetable_new);
-}
-
-template <typename V>
-void Synth<V>::set_oscillator_down() {
-    uint8_t i{static_cast<uint8_t>(voices[0].oscillator.wavetable)};
-
-    if (++i == 6)
-        i = 1;
-
-    Wavetable wavetable_new{static_cast<Wavetable>(i)};
-    set_oscillator_1(wavetable_new);
-}
-
-template <typename V>
-void Synth<V>::process_sample_by_sample(sample_t* out) {
-
-    const sample_t master_gain = 1.0;
-    const sample_t alpha = 0.002;
-
-    for (uint32_t sample_i{0}; sample_i < BL; ++sample_i) {
-
-        sample_t s{0.0};
-        sample_t target_norm {1.0};
-        int n_active_voices = 0;
-
-        for (V& voice: voices) {
-            if (!voice.should_be_evaluated())
-                continue;
-
-            s += voice.process_single();
-            ++n_active_voices;
-
-            if (voice.adsr.idle) {
-                voice.current_note = -1;
-            }
-        }
-
-        if (n_active_voices > 1)
-            target_norm /= std::sqrt(static_cast<sample_t>(n_active_voices));
-
-        // ---- 2) smooth norm toward target_norm (per sample) ----
-        current_norm += (target_norm - current_norm) * alpha;
-
-        // ---- 3) apply smoothed norm and master gain ----
-        sample_t sample_out = s * current_norm * master_gain;
-
-        // write stereo
-        out[2 * sample_i + 0] = sample_out;
-        out[2 * sample_i + 1] = sample_out;
+    Slot& slot{slots[slot_i]};
+    if (slot.note == -1) {
+        start(static_cast<std::size_t>(slot_i), note, velocity, kind);
+    } else {
+        // The voice still sounds: fade it out first, then start the new note.
+        slot.fading = true;
+        slot.fade_x = 1.0;
+        slot.fade_left = steal_fade_length;
+        slot.pending_note = note;
+        slot.pending_velocity = velocity;
+        slot.pending_kind = kind;
     }
 }
 
-template <typename V>
-void Synth<V>::process_sample_by_sample(int16_t* out) {
+template <Voice V, Voice... More>
+void Synth<V, More...>::note_off(int note, std::size_t kind) {
+    for (std::size_t i{0}; i < n_voices; ++i) {
+        Slot& slot{slots[i]};
 
-    const sample_t master_gain = 1.0;
-    const sample_t alpha = 0.002;
-
-    for (uint32_t sample_i{0}; sample_i < BL; ++sample_i) {
-        sample_t s{0.0};
-        sample_t target_norm {1.0};
-        int n_active_voices = 0;
-
-        for (V& voice: voices) {
-            if (!voice.should_be_evaluated()) continue;
-
-            s += voice();
-            ++n_active_voices;
-
-            if (voice.adsr.idle) {
-                voice.current_note = -1;
-            }
+        if (slot.pending_note == note && slot.pending_kind == kind) {
+            // Released before it started: the fade completes and the slot is freed.
+            slot.pending_note = -1;
+        } else if (slot.note == note && slot.kind == kind && slot.held) {
+            slot.held = false;
+            visit(i, [](auto& voice) { voice.note_off(); });
         }
-
-        if (n_active_voices > 1)
-            target_norm /= std::sqrt(static_cast<sample_t>(n_active_voices));
-
-        // ---- 2) smooth norm toward target_norm (per sample) ----
-        current_norm += (target_norm - current_norm) * alpha;
-
-        // ---- 3) apply smoothed norm and master gain ----
-        sample_t sample_out = s * current_norm * master_gain;
-
-        out[2 * sample_i + 0] = sample_t_to_s16(sample_out);
-        out[2 * sample_i + 1] = sample_t_to_s16(sample_out);
     }
 }
 
-template <typename V>
-void Synth<V>::operator()(sample_t* out) {
-    /*
-    const sample_t master_gain = 1.0;
-    const sample_t alpha = 0.002;
-    sample_t target_norm {1.0};
-    int n_active_voices = 0;
-    */
+template <Voice V, Voice... More>
+void Synth<V, More...>::fade(Slot& slot, sample_t* buffer) {
+    for (std::size_t sample_i{0}; sample_i < BL; ++sample_i) {
+        sample_t gain{0.0};
+        if (slot.fade_left > 0) {
+            gain = std::max(sample_t{0}, (slot.fade_x - fade_floor) * fade_scale);
+            slot.fade_x *= fade_ratio;
+            --slot.fade_left;
+        }
+        buffer[sample_i] *= gain;
+    }
+}
 
-    std::fill(out, out + BL * 2, 0.0);
+template <Voice V, Voice... More>
+void Synth<V, More...>::render(sample_t* out) {
+    std::fill_n(out, BL, sample_t{0});
 
-    for (V& voice: voices) {
-        if (!voice.should_be_evaluated())
+    for (std::size_t i{0}; i < n_voices; ++i) {
+        Slot& slot{slots[i]};
+        if (slot.note == -1)
             continue;
 
-        voice();
+        bool finished{false};
+        visit(i, [this, &finished](auto& voice) {
+            voice.render(voice_buffer.data());
+            finished = !voice.active();
+        });
 
-        for (uint32_t sample_i{0}; sample_i < BL; ++sample_i) {
-            out[2 * sample_i] += voice.buffer[2 * sample_i];
-            out[2 * sample_i + 1] += voice.buffer[2 * sample_i + 1];
+        if (slot.fading) {
+            fade(slot, voice_buffer.data());
+            finished = finished || slot.fade_left == 0;
         }
 
-        if (voice.adsr.idle) {
-            voice.current_note = -1;
-        }
+        for (std::size_t sample_i{0}; sample_i < BL; ++sample_i)
+            out[sample_i] += voice_buffer[sample_i];
 
+        if (finished) {
+            if (slot.pending_note != -1) {
+                start(i, slot.pending_note, slot.pending_velocity, slot.pending_kind);
+            } else {
+                slot.note = -1;
+                slot.held = false;
+                slot.fading = false;
+            }
+        }
     }
 }
 
-template <typename V>
-void Synth<V>::operator()(int16_t* out) {
-    this->operator()(conversion_buffer.data());
-    sample_t_array_to_s16_array(conversion_buffer.data(), out, BL * 2);
+template <Voice V, Voice... More>
+template <Effect... Fx>
+void Synth<V, More...>::operator()(sample_t* out, Fx&... effects) {
+    static_assert(((Fx::block_length == BL) && ...),
+                  "the effects must have the same block length as the Synth");
+
+    render(mix_buffer.data());
+    (effects.process(mix_buffer.data()), ...);
+
+    for (std::size_t sample_i{0}; sample_i < BL; ++sample_i) {
+        out[2 * sample_i] = mix_buffer[sample_i];
+        out[2 * sample_i + 1] = mix_buffer[sample_i];
+    }
 }
 
+template <Voice V, Voice... More>
+template <Effect... Fx>
+void Synth<V, More...>::operator()(int16_t* out, Fx&... effects) {
+    static_assert(((Fx::block_length == BL) && ...),
+                  "the effects must have the same block length as the Synth");
 
+    render(mix_buffer.data());
+    (effects.process(mix_buffer.data()), ...);
+
+    for (std::size_t sample_i{0}; sample_i < BL; ++sample_i) {
+        const int16_t s{sample_t_to_s16(mix_buffer[sample_i])};
+        out[2 * sample_i] = s;
+        out[2 * sample_i + 1] = s;
+    }
+}
 
 #endif

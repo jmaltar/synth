@@ -1,0 +1,3 @@
+AUDIO-simple-li-16-long154.log: id=AUDIO-simple-li-16-long154 board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=Simple env=LI bl=16 slots=154 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 12 windows, 1 traces, 1 scenario runs, done
+    audio: the output kept up with up to 2 voices (largest block 3.3 % of the nominal period); with 154: window A1: over=600 late=300 miss=2689 slip=297.3; window A: miss=62998 slip=73.9; window A: miss=67810 slip=75.5; window A: miss=68474 slip=75.7; window A: miss=74312 slip=77.6; window A: miss=75452 slip=77.8; window A: miss=83456 slip=80.4; window A: miss=83692 slip=80.4; window A: miss=84160 slip=80.7; window A: miss=87271 slip=81.6; window A: miss=89164 slip=82.2
+1 runs, 12 windows, 0 lines with a wrong checksum, 0 problems

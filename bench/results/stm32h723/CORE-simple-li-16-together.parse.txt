@@ -1,0 +1,3 @@
+CORE-simple-li-16-together.log: id=CORE-simple-li-16-together board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=Simple env=LI bl=16 slots=102 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 3672 windows, 1224 traces, 3 scenario runs, done
+    together: the output kept up with up to 53 voices (largest block 55.6 % of the nominal period); with 54: window F: miss=1
+1 runs, 3672 windows, 0 lines with a wrong checksum, 0 problems

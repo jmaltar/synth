@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+EXT-B-both-li.log,EXT-B-both-li,stm32f411,v2,FM,LI,16,18,6,4731.510,2931.107,4499.552,41.902,183.194,30.532,9.160,49.287,14.786,9.303

@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-fm-ramp-64.log,CORE-fm-ramp-64,stm32f411,FM,Ramp,64,16,sweep,0,16,12,91.712,60,64,13,window S: miss=1318; window S: miss=1372; window S: miss=1496; window T: miss=525 slip=0.9,yes

@@ -1,0 +1,4 @@
+CORE-simple-li-16-limit2.log: id=CORE-simple-li-16-limit2 board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=Simple env=LI bl=16 slots=53 fx=none quiet=1 opt="-O2 -std=c++20": 327 windows, 108 traces, 3 scenario runs, done
+    sweep, steady state: 2477 + 1511 cycles per voice (1.89 % of the nominal period per voice, largest residual 361 cycles)
+    sweep: the output kept up with up to 49 voices (largest block 97.2 % of the nominal period); with 50: window S: miss=241 xrun=2; window S: miss=246 xrun=2
+1 runs, 327 windows, 0 lines with a wrong checksum, 0 problems

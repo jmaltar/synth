@@ -1,0 +1,4 @@
+CORE-fm-li-64.log: id=CORE-fm-li-64 board=stm32f411 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=64 slots=16 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 126 windows, 36 traces, 6 scenario runs, done
+    sweep, steady state: 5326 + 11136 cycles per voice (8.70 % of the nominal period per voice, largest residual 86 cycles)
+    sweep: the output kept up with up to 10 voices (largest block 94.2 % of the nominal period); with 11: window S: over=385 miss=1496 slip=26.7; window S: over=396 miss=1735 slip=26.8; window S: over=420 miss=1746 slip=27.0; window T: over=525 miss=293 slip=14.9; window T: over=525 miss=343 slip=14.9; window T: over=525 miss=426 slip=15.0
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

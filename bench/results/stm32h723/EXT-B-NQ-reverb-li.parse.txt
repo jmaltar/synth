@@ -1,0 +1,4 @@
+EXT-B-NQ-reverb-li.log: id=EXT-B-NQ-reverb-li board=stm32h723 engine=v2 (fc22234e28ff) voice=FM env=LI bl=16 slots=6 fx=reverb quiet=0 opt="-O2 -g0 -std=c++20": 72 windows, 21 traces, 6 scenario runs, done
+    sweep, steady state: 2235 + 2423 cycles per voice (1.82 % of the nominal period per voice, largest residual 4 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+1 runs, 72 windows, 0 lines with a wrong checksum, 0 problems

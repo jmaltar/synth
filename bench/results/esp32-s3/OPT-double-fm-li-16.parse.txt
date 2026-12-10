@@ -1,0 +1,5 @@
+OPT-double-fm-li-16.log: id=OPT-double-fm-li-16 board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -std=c++20": 33 windows, 16 traces, 0 scenario runs, NOT done
+    sweep, steady state: 8125 + 42682 cycles per voice (53.35 % of the nominal period per voice, largest residual 366 cycles)
+    sweep: the output kept up with up to 0 voices (largest block 5.2 % of the nominal period); with 1: window T: over=1
+PROBLEM: OPT-double-fm-li-16.log (OPT-double-fm-li-16): no D line; the run is incomplete
+1 runs, 33 windows, 0 lines with a wrong checksum, 1 problems

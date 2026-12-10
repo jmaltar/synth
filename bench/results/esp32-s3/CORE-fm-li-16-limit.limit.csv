@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+CORE-fm-li-16-limit.log,CORE-fm-li-16-limit,esp32-s3,FM,LI,16,23,sweep,0,23,18,98.706,2,6,19,window S: over=9000 miss=613 xrun=28 slip=404.2; window S: over=9000 miss=614 xrun=28 slip=404.2; window S: over=9000 miss=615 xrun=28 slip=404.2; window T: over=2100 miss=66 xrun=3 slip=108.8; window T: over=2100 miss=67 xrun=3 slip=108.7,yes

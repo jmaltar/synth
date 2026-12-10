@@ -1,0 +1,4 @@
+OPT-zeroad-fm-li-16.log: id=OPT-zeroad-fm-li-16 board=esp32-s3 engine=v2 (e7cec1cfe1c3) voice=FM env=LI bl=16 slots=16 fx=none quiet=1 opt="-O2 -std=c++20": 126 windows, 57 traces, 6 scenario runs, done
+    sweep, steady state: 2071 + 4162 cycles per voice (5.20 % of the nominal period per voice, largest residual 93 cycles)
+    sweep: the output kept up with up to 14 voices (largest block 94.8 % of the nominal period); with 15: window T: over=194
+1 runs, 126 windows, 0 lines with a wrong checksum, 0 problems

@@ -1,0 +1,4 @@
+EXT-A-fmks-ramp.log: id=EXT-A-fmks-ramp board=stm32h723 engine=v2 (e7cec1cfe1c3) voice=FM+KS env=Ramp bl=16 slots=6 fx=none quiet=1 opt="-O2 -g0 -std=c++20": 877 windows, 178 traces, 59 scenario runs, done
+    sweep, steady state: 993 + 2223 cycles per voice (1.67 % of the nominal period per voice, largest residual 8 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+1 runs, 877 windows, 0 lines with a wrong checksum, 0 problems

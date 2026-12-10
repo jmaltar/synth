@@ -29,21 +29,11 @@ void initialize_exponential_curve(table_t& table, sample_t y_0, sample_t y_1, sa
 bool curves_initialized{false};
 table_t exp_decay{};
 table_t exp_decay_inv{};
-adsr_por_table_t adsr_por_table{};
-
-void initialize_adsr_por_table() {
-    std::copy_n(
-        resample_linear<adsr_por_length, table_length>(slice<table_length, table_length + 2>(exp_decay, 0)).begin(),
-        adsr_por_length,
-        adsr_por_table.begin()
-    );
-}
 
 void init_curves() {
     if (!curves_initialized) {
         initialize_exponential_curve(exp_decay,     1.0, 0.0, 0.5);
         initialize_exponential_curve(exp_decay_inv, 0.0, 1.0, 0.5);
-        initialize_adsr_por_table();
         curves_initialized = true;
     }
 }
@@ -216,4 +206,83 @@ uint32_t ADSR::ticks_to_step(sample_t ticks) {
 
 sample_t ADSR::clamp01(sample_t x) {
     return (x < 0.0f) ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
+
+namespace {
+
+// The curve the envelope table is made from: the values of a control-rate
+// envelope from gate-on until it is idle. The gate is released as soon as the
+// sustain level is reached, so the curve is attack, decay and release with no
+// sustain segment in between. The values are produced one after the other
+// and only the last two are kept, which is all that an interpolation reading
+// the curve from left to right needs.
+struct Curve {
+    ADSR core;
+    std::size_t last{0};            // index of `current` in the curve
+    sample_t previous{0.0};
+    sample_t current{0.0};
+
+    Curve(sample_t a_s, sample_t d_s, sample_t sus, sample_t r_s): core{a_s, d_s, sus, r_s, ADSR_CORE_RATE} {
+        core.gate_on();
+        current = next();
+    }
+
+    // True once the value that ends the curve has been produced.
+    bool finished() const { return core.state == ADSR::State::Idle; }
+
+    // Value number `index`, which must not be less than `last - 1`.
+    sample_t get(std::size_t index) {
+        while (last < index) {
+            previous = current;
+            current = next();
+            ++last;
+        }
+        return index == last ? current : previous;
+    }
+
+private:
+    sample_t next() {
+        const sample_t value{core()};
+        if (core.state == ADSR::State::Sustain)
+            core.gate_off();
+        return value;
+    }
+};
+
+// Number of values of the curve with these settings.
+std::size_t curve_length(sample_t a_s, sample_t d_s, sample_t sus, sample_t r_s) {
+    Curve curve{a_s, d_s, sus, r_s};
+    while (!curve.finished())
+        curve.get(curve.last + 1);
+    return curve.last + 1;
+}
+
+}
+
+void ADSR_LI_Shape::prepare() {
+    // The table is the curve resampled to adsr_target_length points by linear
+    // interpolation. On a microcontroller this runs on the start-up stack,
+    // which is small, so the curve is not stored: it is run once only to find
+    // its length, of which no more than adsr_max_length values are used, and
+    // then a second time while the table is filled.
+    const std::size_t original_len{std::min(curve_length(attack_s, decay_s, sustain, release_s), adsr_max_length)};
+
+    Curve curve{attack_s, decay_s, sustain, release_s};
+    for (std::size_t i{0}; i < adsr_target_length; ++i) {
+        const sample_t pos{static_cast<sample_t>(i) / (adsr_target_length - 1) * (original_len - 1)};
+        const std::size_t idx{static_cast<std::size_t>(pos)};
+        const sample_t frac{pos - idx};
+        if (idx + 1 < original_len)
+            samples[i] = (1.0 - frac) * curve.get(idx) + frac * curve.get(idx + 1);
+        else
+            samples[i] = curve.get(original_len - 1);
+    }
+    samples[adsr_target_length] = 0;
+
+    a_n_samples = static_cast<uint32_t>(attack_s * sample_rate);
+    ad_n_samples = a_n_samples + static_cast<uint32_t>(decay_s * sample_rate);
+    adr_n_samples = ad_n_samples + static_cast<uint32_t>(release_s * sample_rate);
+    delta_len = static_cast<sample_t>(adsr_target_length) / static_cast<sample_t>(adr_n_samples);
+
+    ready = true;
 }

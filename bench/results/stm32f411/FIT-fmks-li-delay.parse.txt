@@ -1,0 +1,7 @@
+FIT-fmks-li-delay.log: id=FIT-fmks-li-delay board=stm32f411 engine=v2 (e7cec1cfe1c3) voice=FM+KS env=LI bl=16 slots=6 fx=delay quiet=1 opt="-O2 -g0 -std=c++20": 876 windows, 0 traces, 59 scenario runs, done
+    sweep, steady state: 2133 + 2943 cycles per voice (9.20 % of the nominal period per voice, largest residual 3 cycles)
+    sweep: the output kept up for every number of voices tried (0 to 6); the limit was not reached
+    together: the output kept up for every number of voices tried (1 to 6); the limit was not reached
+PROBLEM: FIT-fmks-li-delay.log (FIT-fmks-li-delay): the firmware dropped 1 windows (queue full)
+PROBLEM: FIT-fmks-li-delay.log (FIT-fmks-li-delay): 1 W lines are missing (windows 45); the firmware reports 1 dropped records
+1 runs, 876 windows, 0 lines with a wrong checksum, 2 problems

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+CORE-simple-li-64.log,CORE-simple-li-64,stm32h723,v2,Simple,LI,64,48,16,3025.358,3139.371,2978.586,3.383,49.053,7.848,0.589,7.563,0.567,168.922

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+OPT-fz-both-li.log,OPT-fz-both-li,stm32f411,v2,FM,LI,16,18,6,3815.849,2944.436,3584.737,43.214,184.027,30.671,9.201,39.748,11.925,9.572

@@ -1,0 +1,2 @@
+file,id,board,engine,voice,env,bl,points,n_max,intercept,slope,idle_mean,residual_max,slope_per_sample,slope_us,slope_pct,intercept_us,intercept_pct,voices_at_100_pct
+EXT-B-NQ-reverb-li.log,EXT-B-NQ-reverb-li,esp32-s3,v2,FM,LI,16,18,6,3461.483,4156.602,3328.910,30.853,259.788,17.319,5.196,14.423,4.327,18.414

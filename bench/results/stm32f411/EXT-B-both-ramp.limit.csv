@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+EXT-B-both-ramp.log,EXT-B-both-ramp,stm32f411,FM,Ramp,16,6,sweep,0,6,6,62.819,11,16,,,no: every number of voices that was tried is kept up with

@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+OPT-zeroad-fm-li-16.log,OPT-zeroad-fm-li-16,esp32-s3,FM,LI,16,16,sweep,0,16,14,94.765,1,6,15,window T: over=194,yes
