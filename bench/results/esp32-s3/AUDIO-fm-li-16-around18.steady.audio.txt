@@ -1,0 +1,12 @@
+../notes/recordings/bench/esp32-s3/AUDIO-fm-li-16-around18.wav: 56.5 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -20.0 dB of full scale
+clock of the board / clock of the recording: 1.000036 (+36 ppm); one block of 16 samples is 15.999 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1      17       9.99        9.78  440.016, 659.279                  -27.9          -77.2         0       0      0
+ 2      18      24.51        9.85  440.016, 659.279                  -27.9          -77.2         0       0      0
+ 3      19      39.15       10.44  438.554, 657.876, 664.701, 680.360        -27.9              -       179     179      1
+      glitches at 39.2119, 39.2359, 39.3306, 39.3560, 39.4503, 39.4759, 39.5690, 39.5909 s and 171 more; largest burst -0.6 dB relative to the signal
+      grid of the blocks: the 179 bursts agree modulo the block to 0.67 (1 = same place in the block; for places at random a value this large has probability 5.1e-36)
+      distances between neighbouring bursts: 48 of 93 are within 2 samples of a multiple of the block (by chance 31 %); median distance from a multiple 1.04 samples; most frequent distances in blocks: 66, 64, 65, 68
+
+2 of 3 stretches have no glitch; in these the residual is at most -77.2 dB relative to the signal

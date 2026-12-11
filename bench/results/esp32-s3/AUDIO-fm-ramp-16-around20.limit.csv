@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+AUDIO-fm-ramp-16-around20.log,AUDIO-fm-ramp-16-around20,esp32-s3,FM,Ramp,16,21,audio,19,21,20,98.979,2,6,21,window A1: over=2123 miss=103 xrun=2 slip=111.4; window A: over=881 late=2 miss=1935 xrun=38 slip=636.5,yes

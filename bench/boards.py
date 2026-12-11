@@ -12,7 +12,9 @@ It prints them as tables. For the two builds with two voice types
 (EXT-A-fmks-li, EXT-A-fmks-ramp) it also reads the windows of the scenario
 typechange from the log itself: six slots filled with one voice type and
 released, then one slot or all six taken by notes of the other type (or of the
-same type, as the control), 50 times each. For the builds with effects
+same type, as the control), 50 times each. For the ten-minute runs at the
+limit (AUDIO-*-long<n>) it prints the held windows and what audio_check.py
+found in the recording (<id>.steady.audio.txt). For the builds with effects
 (EXT-B-*, six slots) it reads the windows of the scenario tail and the RAM that
 the firmware reports. It measures nothing itself: the
 numbers are those of the logs recorded from the boards. A log is read as
@@ -121,6 +123,25 @@ for board in ("stm32h723", "stm32f411", "esp32-s3"):
         nb, total = sum(x["nb"] for x in w), sum(x["sum"] for x in w)
         print(f"  long run, {w[0]['n']} held FM voices, table envelope: {nb} blocks ({nb * 16 / 48000 / 60:.0f} min), smallest {min(x['min'] for x in w)}, mean {total / nb:.0f}, largest {max(x['max'] for x in w)} cycles "
               f"({100 * total / nb / budget:.1f} % and {100 * max(x['max'] for x in w) / budget:.1f} % of the period); blocks over the period {sum(x['over'] for x in w)}, missed {sum(x['miss'] for x in w)}, underruns {sum(x['xrun'] for x in w)}")
+
+    # Ten-minute runs at the limit (builds AUDIO-*-long<n>): the windows in which the n voices are held (A),
+    # and what audio_check.py found in the recording of the line output (<id>.steady.audio.txt, if recorded).
+    longs = sorted(glob.glob(os.path.join(d, "AUDIO-*-long*.parse.txt")))
+    if longs:
+        print("  ten-minute runs at the limit (voices held; recording of the line output read from 2 s after the start of the voices):")
+        print(f"  {'build':28s} {'voices':>6s} {'min':>4s} {'largest block':>14s} {'over':>6s} {'late':>5s} {'miss':>6s} {'xrun':>5s}  recording")
+    for p in longs:
+        build = os.path.basename(p)[:-10]
+        budget, w = windows(build, "audio")
+        w = [x for x in w if x["win"] == "A"]
+        if not w: continue
+        rec = os.path.join(d, build + ".steady.audio.txt")
+        heard = "not recorded"
+        if os.path.exists(rec):
+            rows = [l.split() for l in open(rec) if re.match(r"\s+\d+\s+\d+\s+[\d.]+\s+[\d.]+\s", l)]
+            heard = "; ".join(f"{float(r[3]):.1f} s, {r[-3]} glitches" for r in rows) or "no stretch found"
+        print(f"  {build:28s} {w[0]['n']:6d} {sum(x['nb'] for x in w) * 16 / 48000 / 60:4.0f} {100 * max(x['max'] for x in w) / budget:12.1f} % "
+              f"{sum(x['over'] for x in w):6d} {sum(x['late'] for x in w):5d} {sum(x['miss'] for x in w):6d} {sum(x['xrun'] for x in w):5d}  {heard}")
 
     # A slot changes its voice type (A = FM voice, B = plucked string; 1 = one slot, N = all six).
     rows = []

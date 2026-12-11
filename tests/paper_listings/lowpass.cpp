@@ -27,10 +27,3 @@ struct LowPass {
 };
 
 static_assert(Effect<LowPass<16>>);
-
-Synth<FMVoice<16>> synth;
-LowPass<16> low_pass;
-
-void audio_callback(int16_t* out) {
-    synth(out, low_pass);
-}

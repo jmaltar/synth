@@ -1,0 +1,8 @@
+../../notes/recordings/bench/stm32h723/AUDIO-fm-ramp-16-long58.wav: 644.0 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -19.9 dB of full scale
+clock of the board / clock of the recording: 1.002659 (+2659 ppm); one block of 16 samples is 15.958 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1      58       6.74      598.09  441.170, 661.008                  -28.0          -40.3         0       0      0
+
+1 of 1 stretches have no glitch; in these the residual is at most -40.3 dB relative to the signal
+as expected: no glitch with up to 58 voices, glitches with more

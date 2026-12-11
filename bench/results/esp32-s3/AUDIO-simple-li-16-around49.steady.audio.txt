@@ -1,0 +1,12 @@
+../notes/recordings/bench/esp32-s3/AUDIO-simple-li-16-around49.wav: 56.5 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -20.0 dB of full scale
+clock of the board / clock of the recording: 1.000035 (+35 ppm); one block of 16 samples is 15.999 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1      48       9.82        9.83  440.015, 659.278                  -27.9          -77.2         0       0      0
+ 2      49      24.62        9.88  440.015, 659.278                  -27.9          -77.2         0       0      0
+ 3      50      39.46       10.00  440.015, 659.195, 659.279, 659.215        -27.9          -74.7        33      33      0
+      glitches at 40.0330, 40.1413, 40.7403, 40.8263, 41.4249, 41.5113, 42.1138, 42.1962 s and 25 more; largest burst +0.3 dB relative to the signal
+      grid of the blocks: the 33 bursts agree modulo the block to 0.73 (1 = same place in the block; for places at random a value this large has probability 2.1e-08)
+      distances between neighbouring bursts: 5 of 5 are within 2 samples of a multiple of the block (by chance 31 %); median distance from a multiple 0.09 samples; most frequent distances in blocks: 22, 51, 61, 72
+
+2 of 3 stretches have no glitch; in these the residual is at most -77.2 dB relative to the signal

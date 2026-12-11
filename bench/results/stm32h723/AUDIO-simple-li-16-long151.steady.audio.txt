@@ -1,0 +1,8 @@
+../notes/recordings/bench/stm32h723/AUDIO-simple-li-16-long151.wav: 644.0 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -19.8 dB of full scale
+clock of the board / clock of the recording: 1.002989 (+2989 ppm); one block of 16 samples is 15.952 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1     151       6.76      598.20  441.315, 661.226                  -28.0          -43.3         0       0      0
+
+1 of 1 stretches have no glitch; in these the residual is at most -43.3 dB relative to the signal
+as expected: no glitch with up to 151 voices, glitches with more

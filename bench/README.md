@@ -167,7 +167,7 @@ On the STM32 boards nothing is printed while the audio interrupt takes all the t
 
 ## Results
 
-`results/<board>/` holds, for every finished run, the log as it was recorded (`<id>.log.xz`) and the output of `bench_parse.py` for it: `<id>.parse.txt` (what the parser printed), `<id>.fit.csv` and `<id>.limit.csv`. 164 runs: 65 on the STM32H723, 55 on the STM32F411, 44 on the ESP32-S3; 58 MB of logs, 7.7 MB packed.
+`results/<board>/` holds, for every finished run, the log as it was recorded (`<id>.log.xz`) and the output of `bench_parse.py` for it: `<id>.parse.txt` (what the parser printed), `<id>.fit.csv` and `<id>.limit.csv`. 170 runs: 65 on the STM32H723, 55 on the STM32F411, 50 on the ESP32-S3; 58 MB of logs, 7.7 MB packed.
 
 ```
 python3 boards.py                   # the tables, from results/
@@ -175,13 +175,13 @@ unxz -k results/*/*.log.xz          # the logs as text, next to the packed ones
 python3 host/bench_parse.py results/stm32f411/CORE-fm-li-16.log --fit fit.csv --limit limit.csv
 ```
 
-`boards.py` reads the packed logs directly; the parser needs them unpacked. Per board `boards.py` prints the fitted cost of every build, the largest numbers of voices, where the time of a block varies, the long run, the blocks in which slots change their voice type, and the cost of the effects.
+`boards.py` reads the packed logs directly; the parser needs them unpacked. Per board `boards.py` prints the fitted cost of every build, the largest numbers of voices, where the time of a block varies, the long run, the ten-minute runs at the limit, the blocks in which slots change their voice type, and the cost of the effects.
 
 About the logs:
 
 - A log is the output of the board, line by line, with the time stamps of the recorder in front. Its first line is written by the recorder; in it the serial number of the USB adapter is replaced by `SERIAL`. Nothing else is changed.
-- Builds that are not rows of the matrix have a suffix: `-limit` and `-limit2` (a sweep beyond the limit), `-together` (the scenario `together` with more slots), `-long<n>` (ten minutes at n voices). The header lines `H5` and `H7` of a log state the slots, the scenarios and every other option of its build.
-- `engine_sha` in the line `H2` is a hash of the engine sources: `e7cec1cfe1c3` for the present engine, `c10a8373c4f5` for the tag `v1-submitted`, `fc22234e28ff` for the copy without `effect_quiet`. The function `engine_sha()` of `host/bench_build.py` computes it for a directory. `engine_git` reads `v1-submitted-dirty` because the firmware was built from a working tree.
+- Builds that are not rows of the matrix have a suffix: `-limit` and `-limit2` (a sweep beyond the limit), `-together` (the scenario `together` with more slots), `-long<n>` (ten minutes at n voices), `-around<n>` (the scenario `audio` with n - 1, n and n + 1 voices). The header lines `H5` and `H7` of a log state the slots, the scenarios and every other option of its build.
+- `engine_sha` in the line `H2` is a hash of the engine sources: `e7cec1cfe1c3` for the present engine, `c10a8373c4f5` for the tag `v1-submitted`, `fc22234e28ff` for the copy without `effect_quiet`. The function `engine_sha()` of `host/bench_build.py` computes it for a directory. `engine_git` reads `v1-submitted-dirty` because the firmware was built from a working tree; in the six recorded runs of the ESP32-S3 of 11 December 2026 it reads `v1-submitted-1-g664ccf4`, the published commit of the same sources.
 - `bench_sha` is a hash of `synth_bench.h`. The file in `shared/` is `b5816cdaa549`, the one of the last runs. The other runs carry `b6101a705817`, the header before the option `BENCH_PRINT_BELOW` was added; with its default of 0 that option changes nothing in the audio context.
 - For six runs the parser reports problems, and `boards.py` names them in the first line of each board. STM32H723, `CORE-fm-ramp-16-together`: one line arrived with a wrong checksum, so two windows lack their `X` line. STM32F411, `FIT-fmks-li-delay`, `FIT-fmks-li-reverb` and `FIT-fmks-ramp-both-d6000`: one window was dropped, since the queue of these builds holds two windows. `OPT-double-fm-li-16` on the STM32F411 and on the ESP32-S3: the log has no `D` line, i.e., the run did not reach its end.
-- The recordings of the line output are not in this repository.
+- The recordings of the line output are not in this repository. For the ten-minute runs at the limit and for the runs around the limit of the ESP32-S3, what `audio_check.py --skip-start 2` printed for the recording is `<id>.steady.audio.txt`.

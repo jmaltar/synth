@@ -71,7 +71,7 @@ The wording of the messages and the line numbers follow the compiler version and
 **13. The listings of the paper.** `paper_listings/` holds the C++ listings of the paper, one file each. Every listing is cut into pieces at its empty lines, and every piece has to occur, apart from comments and white space, in the headers of the engine, in a listing of its README, or in `paper_usage.cpp`, which is compiled.
 
 ```
-  pieces not found in any source: 0 of 33
+  pieces not found in any source: 0 of 34
 ```
 
 **14. Pitch of the FM voice.** A note of 440 Hz with modulation index 1, 2 and 3. The present engine has its strongest components at 440, 880, 1320 and 1760 Hz for every index. The submitted engine did so only for index 1 (for index 2 the components are at 29, 469, 909 and 1349 Hz).

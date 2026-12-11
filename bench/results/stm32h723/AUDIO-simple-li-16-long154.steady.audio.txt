@@ -1,0 +1,11 @@
+../../notes/recordings/bench/stm32h723/AUDIO-simple-li-16-long154.wav: 644.0 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -18.8 dB of full scale
+clock of the board / clock of the recording: 1.000000 (+0 ppm; from stretches with glitches, not reliable); one block of 16 samples is 16.000 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1     154       6.77      598.40  441.288, 661.186, 2347.607, 3670.192        -28.0          -41.5       721     721      4
+      glitches at 7.9979, 8.3329, 8.5444, 8.9202, 9.0935, 9.1799, 10.8451, 11.3310 s and 713 more; largest burst +5.0 dB relative to the signal
+      grid of the blocks: the 721 bursts agree modulo the block to 0.01 (1 = same place in the block; for places at random a value this large has probability 9.8e-01)
+      distances between neighbouring bursts: 26 of 49 are within 2 samples of a multiple of the block (by chance 31 %); median distance from a multiple 2.00 samples; most frequent distances in blocks: 18, 17, 19, 29
+
+every one of the 1 stretches has glitches
+NOT AS EXPECTED: 154 voices: 721 glitches

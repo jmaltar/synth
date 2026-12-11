@@ -1,0 +1,7 @@
+../notes/recordings/bench/esp32-s3/AUDIO-fm-li-16-long18.wav: 616.6 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -20.0 dB of full scale
+clock of the board / clock of the recording: 1.000035 (+35 ppm); one block of 16 samples is 15.999 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1      18       9.97      599.81  440.015, 659.278                  -27.9          -77.0         0       0      0
+
+1 of 1 stretches have no glitch; in these the residual is at most -77.0 dB relative to the signal

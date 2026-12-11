@@ -1,0 +1,7 @@
+../notes/recordings/bench/stm32f411/AUDIO-fm-li-16-long10.wav: 614.1 s, 48000 Hz, 32 bits, 2 channels; channel 1 is used, peak -19.3 dB of full scale
+clock of the board / clock of the recording: 1.000037 (+37 ppm); one block of 16 samples is 15.999 samples of the recording
+
+ #  voices   from (s)  length (s)  sines (Hz)                 level (dBFS)  residual (dB)  glitches  bursts  minor
+ 1      10       7.39      599.93  440.016, 659.279                  -27.8          -77.2         0       0      0
+
+1 of 1 stretches have no glitch; in these the residual is at most -77.2 dB relative to the signal

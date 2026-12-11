@@ -1,0 +1,2 @@
+file,id,board,voice,env,bl,slots,scn,n_first,n_last,kept_up_to,max_pct_there,lag_there,lag_limit,first_failure,what_failed,limit_reached
+AUDIO-simple-li-16-long49.log,AUDIO-simple-li-16-long49,esp32-s3,Simple,LI,16,49,audio,49,49,2,24.005,1,6,49,window A1: over=600 miss=99 xrun=5 slip=131.3,yes
