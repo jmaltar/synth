@@ -58,6 +58,11 @@ for name, li, rp, args in cases:
     print(f"  {name:30s} {np.abs(a - y).max():14.4f} {np.abs(b - y).max():13.4f} {np.abs(np.diff(a)).max():19.5f} {np.abs(np.diff(b)).max():8.5f}")
 a = rd(f"{out}/li16_car.f32"); j = np.abs(np.diff(a)).argmax()
 print(f"  largest step of the table envelope: sample {j + 1} (t = {(j + 1) / fs * 1000:.1f} ms), {a[j]:.5f} -> {a[j + 1]:.5f}")
+hold = int(1.0 * fs); span = int(0.1 * fs) + int(0.1 * fs) + int(1.5 * fs)
+print(f"  table envelope, carrier: at the sustain level from sample {int(np.argmax(a == np.float32(0.8))) + 1} on (attack + decay = {int(0.2 * fs)} samples), "
+      f"zero from sample {int(np.nonzero(a)[0][-1]) + 2 - hold} after the release of the key on (release = {int(1.5 * fs)} samples)")
+print(f"  table envelope, carrier: 1024 points for {span} samples, i.e., one point every {span / 1024:.1f} samples ({span / 1024 / fs * 1000:.2f} ms); "
+      f"half a block of 16 samples: {8 / fs * 1000:.3f} ms")
 
 print("\n== 4. Renders with the ramp envelope ==")
 for f in sorted(glob.glob(f"{out}/v2_ADSR_Ramp_*_sine.f32")):

@@ -69,6 +69,9 @@ for board in ("stm32h723", "stm32f411", "esp32-s3"):
                            ("CACHE-ionly-fm-li-16", "CORE-fm-li-16", "instruction cache only against both"), ("CACHE-donly-fm-li-16", "CORE-fm-li-16", "data cache only against both")):
             if a in cost and b in cost:
                 print(f"    FM voice, table envelope, {what}: {cost[a]:.0f} against {cost[b]:.0f} cycles per voice ({cost[a] / cost[b]:.2f} times)")
+        if all(k in cost for k in ("EXT-A-fmks-li", "EXT-A-fm-li", "EXT-A-fmks-ramp", "EXT-A-fm-ramp")):
+            print(f"    FM voice in a Synth of two voice types (FM voice and plucked string) against the same voice in a Synth of one, six slots: "
+                  f"{diff('EXT-A-fmks-li', 'EXT-A-fm-li')} (table envelope), {diff('EXT-A-fmks-ramp', 'EXT-A-fm-ramp')} (ramp)")
         six = [r for r in fits if r["id"] == "EXT-A-fm-li"]
         if six:
             held6 = float(six[0]["intercept"]) + 6 * float(six[0]["slope"])
